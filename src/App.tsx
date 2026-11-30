@@ -17,8 +17,13 @@ import DocumentsTab from './components/tabs/DocumentsTab';
 import ExpirationMonitoringTab from './components/tabs/ExpirationMonitoringTab';
 import OidInformationTab from './components/tabs/OidInformationTab';
 import ReportsTab from './components/tabs/ReportsTab';
+import DocumentSettingsTab from './components/tabs/DocumentSettingsTab';
 import ComputerIcon from './components/icons/ComputerIcon';
 import CopierIcon from './components/icons/CopierIcon';
+import {
+  DocumentSettingsProvider,
+  useDocumentSettings,
+} from './context/DocumentSettingsContext';
 
 interface Tab {
   id: string;
@@ -148,6 +153,13 @@ const TABS: Tab[] = [
     component: ReportsTab,
     color: '#667eea',
   },
+  {
+    id: 'document-settings',
+    label: 'Налаштування',
+    icon: '⚙️',
+    component: DocumentSettingsTab,
+    color: '#667eea',
+  },
 ];
 
 const renderIcon = (
@@ -162,7 +174,8 @@ const renderIcon = (
   return <IconComponent size={size} color={color} />;
 };
 
-function App() {
+function AppContent() {
+  const { loadError } = useDocumentSettings();
   const [currentTab, setCurrentTab] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -264,6 +277,12 @@ function App() {
         </button>
       </header>
 
+      {loadError && (
+        <div className='document-settings-global-error' role='alert'>
+          {loadError}
+        </div>
+      )}
+
       <div className='tabs-container'>
         <div className={`tabs-list ${sidebarOpen ? 'open' : 'closed'}`}>
           {TABS.map((tab, index) => (
@@ -315,6 +334,14 @@ function App() {
         </button>
       )}
     </div>
+  );
+}
+
+function App() {
+  return (
+    <DocumentSettingsProvider>
+      <AppContent />
+    </DocumentSettingsProvider>
   );
 }
 

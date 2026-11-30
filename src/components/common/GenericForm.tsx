@@ -2,6 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import './GenericForm.css';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import LoadingSpinner from './LoadingSpinner';
+import { useDocumentSettings } from '../../context/DocumentSettingsContext';
+import {
+  addCalendarOffset,
+  applyDocumentTextDefaults,
+} from '../../utils/documentSettings';
 
 export interface FormField {
   name: string;
@@ -82,43 +87,6 @@ export interface LinkedFieldsState {
   notice?: string;
 }
 
-const addCalendarOffset = (
-  value: string,
-  offset: { years?: number; months?: number; days?: number },
-) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const sourceDate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    sourceDate.getUTCFullYear() !== year ||
-    sourceDate.getUTCMonth() !== month - 1 ||
-    sourceDate.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  const targetMonthIndex =
-    year * 12 + month - 1 + (offset.years || 0) * 12 + (offset.months || 0);
-  const targetYear = Math.floor(targetMonthIndex / 12);
-  const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
-  const targetDay = Math.min(
-    day,
-    new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate(),
-  );
-  const resultDate = new Date(Date.UTC(targetYear, targetMonth, targetDay));
-  resultDate.setUTCDate(resultDate.getUTCDate() + (offset.days || 0));
-
-  return [
-    String(resultDate.getUTCFullYear()).padStart(4, '0'),
-    String(resultDate.getUTCMonth() + 1).padStart(2, '0'),
-    String(resultDate.getUTCDate()).padStart(2, '0'),
-  ].join('-');
-};
-
 export default function GenericForm({
   config,
   onSubmit,
@@ -127,6 +95,7 @@ export default function GenericForm({
   onClose,
   deriveLinkedFields,
 }: GenericFormProps) {
+  const { settings } = useDocumentSettings();
   // State для отслеживания удаляемого элемента
   const [deletingItem, setDeletingItem] = useState<{
     nested: string;
@@ -174,6 +143,29 @@ export default function GenericForm({
 
   const linkedState = deriveLinkedFields?.(formData) ?? null;
   const linkedPatchKey = linkedState ? JSON.stringify(linkedState.patch) : '';
+
+  const getCalculateFrom = (field: FormField) => {
+    if (!field.calculateFrom) return null;
+    if (field.name === 'categorizationValidUntil') {
+      return {
+        ...field.calculateFrom,
+        years: settings.categorizationValidityYears,
+      };
+    }
+    if (field.name === 'attestationValidUntil') {
+      return {
+        ...field.calculateFrom,
+        years: settings.attestationValidityYears,
+      };
+    }
+    if (field.name === 'controlTermin') {
+      return {
+        ...field.calculateFrom,
+        months: settings.instrumentalControlValidityMonths,
+      };
+    }
+    return field.calculateFrom;
+  };
 
   // Підставляє значення пов'язаного запису (наприклад, КТЗІ) у заблоковані поля
   useEffect(() => {
@@ -247,12 +239,12 @@ export default function GenericForm({
       const targetField = targetFieldName
         ? findFieldConfig(targetFieldName)
         : null;
-      if (value && targetField?.calculateFrom && targetFieldName) {
+      const calculateFrom = targetField
+        ? getCalculateFrom(targetField)
+        : null;
+      if (value && calculateFrom && targetFieldName) {
         try {
-          const calculatedDate = addCalendarOffset(
-            value,
-            targetField.calculateFrom,
-          );
+          const calculatedDate = addCalendarOffset(value, calculateFrom);
           if (calculatedDate) updated[targetFieldName] = calculatedDate;
         } catch (err) {
           console.error('Error calculating date:', err);
@@ -285,7 +277,10 @@ export default function GenericForm({
     setFormData((prev: { [x: string]: any }) => {
       const newItems = [
         ...prev[nestedName],
-        { ...config.defaultItem, __isNew: true },
+        {
+          ...applyDocumentTextDefaults(config.defaultItem, settings),
+          __isNew: true,
+        },
       ];
       // ✅ ВСТАНОВЛЮЄМО НОВИЙ ITEM ДЛЯ ПРОКРУТКИ
       setNewlyAddedItem({
@@ -342,16 +337,12 @@ export default function GenericForm({
             );
           });
 
-          if (
-            targetField &&
-            'calculateFrom' in targetField &&
-            targetField.calculateFrom
-          ) {
+          const calculateFrom = targetField
+            ? getCalculateFrom(targetField)
+            : null;
+          if (calculateFrom) {
             try {
-              const calculatedDate = addCalendarOffset(
-                value,
-                targetField.calculateFrom,
-              );
+              const calculatedDate = addCalendarOffset(value, calculateFrom);
               if (calculatedDate) {
                 newItems[index] = {
                   ...newItems[index],

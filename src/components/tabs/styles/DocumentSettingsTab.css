@@ -1,0 +1,70 @@
+.document-settings-global-error {
+  max-width: 800px;
+  margin: 1rem auto;
+  padding: 12px 16px;
+  border: 1px solid #fcc;
+  border-radius: 8px;
+  color: #c33;
+  background: #fee;
+}
+
+.document-settings {
+  width: calc(100% - 2rem);
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.document-settings-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.document-settings-description {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--primary-color);
+  border-radius: 0 8px 8px 0;
+  color: var(--neutral-700);
+  background: #f0f4ff;
+}
+
+.document-settings-grid {
+  margin-top: 1.5rem;
+}
+
+.document-settings .form-group small {
+  margin-top: 0.35rem;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.document-settings-wide {
+  grid-column: 1 / -1;
+}
+
+.document-settings-message {
+  margin: 0.75rem 0;
+}
+
+.document-settings-message.success {
+  padding: 12px 16px;
+  border: 1px solid #badbcc;
+  border-radius: 8px;
+  color: #0f5132;
+  background: #d1e7dd;
+}
+
+.document-settings-actions {
+  justify-content: flex-end;
+}
+
+.document-settings-actions .btn-submit:disabled {
+  cursor: wait;
+}
+
+@media (max-width: 700px) {
+  .document-settings {
+    width: 100%;
+  }
+}

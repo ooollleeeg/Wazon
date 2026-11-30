@@ -409,7 +409,7 @@ const classASFormConfig: FormConfig = {
       defaultItem: {
         registrationNumber: '',
         registrationDate: '',
-        performer: '',
+        performer: 'УРТЗІ ГУНП',
         eventDate: '',
         permissionDetails:
           'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',

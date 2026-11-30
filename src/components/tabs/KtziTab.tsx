@@ -16,6 +16,8 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import InstalledProtectionMeanEditModal, { InstalledProtectionMean } from './InstalledProtectionMeanEditModal';
 import { getCategoryName } from '../../constants/protectionMeansCategories';
 import './KtziTab.css';
+import { useDocumentSettings } from '../../context/DocumentSettingsContext';
+import { addCalendarOffset } from '../../utils/documentSettings';
 
 type DocumentField = {
   name: string;
@@ -119,43 +121,6 @@ const SUBDIVISION_TYPES = [
   'підрозділ апарату',
   'територіальний підрозділ',
 ];
-const ATTESTATION_DEFAULTS = {
-  atestationPerformer: 'УРТЗІ ГУНП',
-  atestationPermissionPerformer:
-    'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',
-};
-const KSP_DEFAULTS = {
-  checkPerformer: 'УРТЗІ ГУНП',
-  checkPermissionPerformer:
-    'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',
-};
-
-const addCalendarYears = (value: string, years: number) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const sourceDate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    sourceDate.getUTCFullYear() !== year ||
-    sourceDate.getUTCMonth() !== month - 1 ||
-    sourceDate.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  const targetYear = year + years;
-  const targetDay = Math.min(
-    day,
-    new Date(Date.UTC(targetYear, month, 0)).getUTCDate(),
-  );
-  return `${targetYear}-${String(month).padStart(2, '0')}-${String(
-    targetDay,
-  ).padStart(2, '0')}`;
-};
-
 const DOCUMENT_SECTIONS: {
   key: string;
   title: string;
@@ -393,6 +358,7 @@ const sortDocumentVersions = (
 };
 
 export default function KtziTab() {
+  const { settings } = useDocumentSettings();
   const [ktzis, setKtzis] = useState<Ktzi[]>([]);
   const [stock, setStock] = useState<StockMean[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -674,7 +640,9 @@ export default function KtziTab() {
               fieldName === 'categorizationActDate'
                 ? {
                     categorizationValidUntil:
-                      addCalendarYears(value, 5) ??
+                      addCalendarOffset(value, {
+                        years: settings.categorizationValidityYears,
+                      }) ??
                       version.categorizationValidUntil,
                   }
                 : {}),
@@ -682,7 +650,9 @@ export default function KtziTab() {
               fieldName === 'attestationDsszziDate'
                 ? {
                     attestationValidUntil:
-                      addCalendarYears(value, 5) ??
+                      addCalendarOffset(value, {
+                        years: settings.attestationValidityYears,
+                      }) ??
                       version.attestationValidUntil,
                   }
                 : {}),
@@ -699,10 +669,16 @@ export default function KtziTab() {
       section.fields.map(({ name }) => [name, '']),
     );
     if (documentType === 'atestation') {
-      Object.assign(newVersion, ATTESTATION_DEFAULTS);
+      Object.assign(newVersion, {
+        atestationPerformer: settings.workPerformer,
+        atestationPermissionPerformer: settings.licenseDetails,
+      });
     }
     if (documentType === 'ksp') {
-      Object.assign(newVersion, KSP_DEFAULTS);
+      Object.assign(newVersion, {
+        checkPerformer: settings.workPerformer,
+        checkPermissionPerformer: settings.licenseDetails,
+      });
     }
     setDocuments((current) => ({
       ...current,

@@ -50,6 +50,126 @@ const queryOne = (query, params = []) =>
     });
   });
 
+let appSettingsTablePromise;
+const ensureAppSettingsTable = () => {
+  if (!appSettingsTablePromise) {
+    appSettingsTablePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS app_settings (
+          settingKey TEXT PRIMARY KEY,
+          settingValue TEXT NOT NULL
+        )`,
+        (createError) => {
+          if (createError) return reject(createError);
+          db.run(
+            `INSERT OR IGNORE INTO app_settings (settingKey, settingValue) VALUES
+              ('workPerformer', 'УРТЗІ ГУНП'),
+              ('licenseDetails', 'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123'),
+              ('categorizationValidityYears', '5'),
+              ('attestationValidityYears', '5'),
+              ('instrumentalControlValidityMonths', '20')`,
+            (seedError) => (seedError ? reject(seedError) : resolve()),
+          );
+        },
+      );
+    });
+  }
+  return appSettingsTablePromise;
+};
+
+const DOCUMENT_SETTINGS_DEFAULTS = {
+  workPerformer: 'УРТЗІ ГУНП',
+  licenseDetails:
+    'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',
+  categorizationValidityYears: 5,
+  attestationValidityYears: 5,
+  instrumentalControlValidityMonths: 20,
+};
+
+router.get('/settings/document-defaults', async (_req, res) => {
+  try {
+    await ensureAppSettingsTable();
+    const rows = await queryAll(
+      'SELECT settingKey, settingValue FROM app_settings',
+    );
+    const settings = { ...DOCUMENT_SETTINGS_DEFAULTS };
+    rows.forEach(({ settingKey, settingValue }) => {
+      if (Object.prototype.hasOwnProperty.call(settings, settingKey)) {
+        const defaultValue = settings[settingKey];
+        settings[settingKey] =
+          typeof defaultValue === 'number' ? Number(settingValue) : settingValue;
+      }
+    });
+    res.json(settings);
+  } catch (err) {
+    console.error('Помилка отримання налаштувань документів:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/settings/document-defaults', async (req, res) => {
+  try {
+    await ensureAppSettingsTable();
+    const input = req.body;
+    const textSettings = ['workPerformer', 'licenseDetails'];
+    const durationSettings = [
+      'categorizationValidityYears',
+      'attestationValidityYears',
+      'instrumentalControlValidityMonths',
+    ];
+
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return res.status(400).json({ error: 'Некоректні налаштування документів' });
+    }
+
+    for (const key of textSettings) {
+      if (typeof input[key] !== 'string' || input[key].length > 500) {
+        return res.status(400).json({
+          error: `Поле ${key} має бути текстом до 500 символів`,
+        });
+      }
+    }
+    for (const key of durationSettings) {
+      if (
+        !Number.isSafeInteger(input[key]) ||
+        input[key] < 1 ||
+        input[key] > 1200
+      ) {
+        return res.status(400).json({
+          error: `Поле ${key} має бути цілим числом від 1 до 1200`,
+        });
+      }
+    }
+
+    const settings = {
+      workPerformer: input.workPerformer.trim(),
+      licenseDetails: input.licenseDetails.trim(),
+      categorizationValidityYears: input.categorizationValidityYears,
+      attestationValidityYears: input.attestationValidityYears,
+      instrumentalControlValidityMonths:
+        input.instrumentalControlValidityMonths,
+    };
+    const entries = Object.entries(settings);
+    const valuesSql = entries.map(() => '(?, ?)').join(', ');
+    const parameters = entries.flatMap(([key, value]) => [key, String(value)]);
+
+    await new Promise((resolve, reject) => {
+      db.run(
+        `INSERT INTO app_settings (settingKey, settingValue)
+         VALUES ${valuesSql}
+         ON CONFLICT(settingKey) DO UPDATE SET settingValue = excluded.settingValue`,
+        parameters,
+        (error) => (error ? reject(error) : resolve()),
+      );
+    });
+
+    res.json(settings);
+  } catch (err) {
+    console.error('Помилка збереження налаштувань документів:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const addKtziInformationToObject = async (object, cache = new Map()) => {
   if (!object?.ktziId) return object;
   const ktziId = String(object.ktziId);
