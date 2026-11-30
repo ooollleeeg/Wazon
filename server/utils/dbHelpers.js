@@ -22,6 +22,7 @@ const findExistingProtectionMeans = (
   categoryId,
   serialNumber,
   excludeInventoryId = null,
+  excludeKtziMeanId = null,
 ) => {
   return new Promise((resolve, reject) => {
     // Duplicate check: categoryId + serialNumber must both match
@@ -29,7 +30,7 @@ const findExistingProtectionMeans = (
     const trimmedSerial = (serialNumber || '').trim();
 
     if (!trimmedSerial) {
-      return resolve(null);
+      return resolve([]);
     }
 
     // NOTE: Do NOT use .toLowerCase() for Cyrillic! JavaScript's toLowerCase() doesn't work properly with Ukrainian characters.
@@ -42,6 +43,7 @@ const findExistingProtectionMeans = (
       FROM protection_means pm
       JOIN ktzi k ON pm.ktziId = k.id
       WHERE pm.categoryId = ? AND COALESCE(pm.serialNumber, '') COLLATE NOCASE = ? COLLATE NOCASE
+      ${excludeKtziMeanId ? 'AND pm.id != ?' : ''}
       UNION ALL
       SELECT 'Inventory' AS source, NULL AS objectType, NULL AS objectId,
         'На складі' AS objectName, NULL AS subdivisionName,
@@ -51,12 +53,9 @@ const findExistingProtectionMeans = (
       ${excludeInventoryId ? 'AND pi.id != ?' : ''}
     `;
 
-    const params = [
-      categoryId,
-      trimmedSerial,
-      categoryId,
-      trimmedSerial,
-    ];
+    const params = [categoryId, trimmedSerial];
+    if (excludeKtziMeanId) params.push(excludeKtziMeanId);
+    params.push(categoryId, trimmedSerial);
 
     if (excludeInventoryId) {
       params.push(excludeInventoryId);
@@ -607,12 +606,14 @@ export const checkProtectionMeanDuplicate = async (
   categoryId,
   serialNumber,
   excludeInventoryId = null,
+  excludeKtziMeanId = null,
 ) => {
   try {
     const existing = await findExistingProtectionMeans(
       categoryId,
       serialNumber,
       excludeInventoryId,
+      excludeKtziMeanId,
     );
     const uniqueLocations = [
       ...new Map(

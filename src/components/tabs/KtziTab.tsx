@@ -13,6 +13,8 @@ import { highlightText } from '../../utils/searchUtils';
 import KtziCardCompact from './KtziCardCompact';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import LoadingSpinner from '../common/LoadingSpinner';
+import InstalledProtectionMeanEditModal, { InstalledProtectionMean } from './InstalledProtectionMeanEditModal';
+import { getCategoryName } from '../../constants/protectionMeansCategories';
 import './KtziTab.css';
 
 type DocumentField = {
@@ -426,6 +428,7 @@ export default function KtziTab() {
     ktzi: Ktzi;
     mean: KtziMean;
   } | null>(null);
+  const [meanToEdit, setMeanToEdit] = useState<InstalledProtectionMean | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -1417,6 +1420,17 @@ export default function KtziTab() {
                             })}
                           </div>
                           <button
+                            type='button'
+                            className='btn-secondary'
+                            onClick={() => setMeanToEdit({
+                              ...mean,
+                              category: mean.toolType || getCategoryName(Number(mean.categoryId)) || 'Інші вироби',
+                              objectType: 'KTZI',
+                            })}
+                          >
+                            Редагувати засіб
+                          </button>
+                          <button
                             className='btn-secondary'
                             onClick={() => setMeanToReturn({ ktzi, mean })}
                           >
@@ -1537,6 +1551,17 @@ export default function KtziTab() {
           fullName={`КТЗІ ${ktziTitle(ktziToDelete)}`}
           onConfirm={() => void remove(ktziToDelete)}
           onCancel={() => setKtziToDelete(null)}
+        />
+      )}
+      {meanToEdit && (
+        <InstalledProtectionMeanEditModal
+          mean={meanToEdit}
+          onClose={() => setMeanToEdit(null)}
+          onSaved={() => {
+            setMeanToEdit(null);
+            setSuccess('Засіб ТЗІ успішно редаговано');
+            void load();
+          }}
         />
       )}
 

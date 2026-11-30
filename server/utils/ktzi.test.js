@@ -757,6 +757,74 @@ describe('KTZI main info', () => {
 });
 
 describe('KTZI protection means', () => {
+  it('edits installed means through the API without changing their assignments', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/api', router);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+    const update = (type, id, body) => fetch(
+      `${baseUrl}/protection-means/installed/${type}/${id}`,
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    );
+    try {
+      const ktzi = await ensureKtzi({
+        address: 'Редагування засобу',
+        premisesNumber: '401',
+        subdivisionName: 'Тест редагування',
+      });
+      const meanId = await seedObject('protection_means', {
+        ktziId: ktzi.id, categoryId: 2, toolType: 'Фільтр електроживлення',
+        name: 'Фільтр', serialNumber: 'EDIT-001', notes: 'Стара примітка',
+      });
+      const body = {
+        category: 'Фільтр електроживлення', name: 'Фільтр змінений',
+        serialNumber: 'EDIT-001', invertarNumber: 'ІНВ-1', releaseYear: '2021',
+        manufacturerExploitationTerm: '2031-01-01', certificateInfo: 'Сертифікат',
+        notes: 'Нова примітка',
+      };
+      assert.equal((await update('KTZI', meanId, body)).status, 200);
+      const row = await get('SELECT * FROM protection_means WHERE id = ?', [meanId]);
+      assert.equal(row.ktziId, ktzi.id);
+      assert.equal(row.name, body.name);
+      assert.equal(row.notes, body.notes);
+      assert.equal(row.releaseYear, 2021);
+      assert.equal((await getKtziProtectionMeans(ktzi.id)).find((item) => item.id === meanId).notes, body.notes);
+      assert.equal((await aggregate({})).items.find((item) => item.objectType === 'KTZI' && item.id === meanId).notes, body.notes);
+
+      await seedObject('protection_means_inventory', {
+        categoryId: 2, category: body.category, name: 'Інший', serialNumber: 'EDIT-DUPLICATE',
+      });
+      assert.equal((await update('KTZI', meanId, { ...body, serialNumber: 'EDIT-DUPLICATE' })).status, 409);
+      assert.equal((await get('SELECT serialNumber FROM protection_means WHERE id = ?', [meanId])).serialNumber, 'EDIT-001');
+      assert.equal((await update('KTZI', meanId, { ...body, serialNumber: '' })).status, 200);
+      assert.equal((await update('KTZI', meanId, { ...body, category: 'КЗЗ від НСД' })).status, 400);
+      assert.equal((await update('KTZI', 999999, body)).status, 404);
+      const legacyId = await seedObject('protection_means', {
+        ktziId: ktzi.id, toolType: 'Стара категорія', name: 'Старий засіб',
+        serialNumber: 'LEGACY-1',
+      });
+      assert.equal((await update('KTZI', legacyId, { ...body, category: 'Стара категорія', serialNumber: 'LEGACY-1' })).status, 200);
+      assert.equal((await get('SELECT notes FROM protection_means WHERE id = ?', [legacyId])).notes, body.notes);
+      assert.equal((await update('KTZI', legacyId, { ...body, category: 'Стара категорія', serialNumber: 'LEGACY-2' })).status, 400);
+
+      for (const [type, table] of [['AS', 'class_a_systems'], ['IKS', 'iks']]) {
+        const objectId = await seedObject(table, { systemName: `Тест ${type}`, systemClass: 'Клас 1', kzzName: 'КЗЗ', kzzSerial: 'KZZ-1' });
+        const kzz = { ...body, category: 'КЗЗ від НСД', name: 'КЗЗ новий', notes: 'КЗЗ примітка' };
+        assert.equal((await update(type, objectId, kzz)).status, 200);
+        const object = await get(`SELECT systemName, kzzName, kzzNotes FROM ${table} WHERE id = ?`, [objectId]);
+        assert.deepEqual(object, { systemName: `Тест ${type}`, kzzName: kzz.name, kzzNotes: kzz.notes });
+        assert.equal((await update(type, objectId, body)).status, 400);
+      }
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   it('normalizes subdivision labels for the department filter', async () => {
     const ktzi = await ensureKtzi({
       address: 'Фільтр підрозділу 1',

@@ -1005,6 +1005,23 @@ router.put('/protection-means/inventory/:id', (req, res) => {
 });
 
 /**
+ * PUT /api/protection-means/installed/:type/:id - Оновити встановлений засіб без зміни прив'язки.
+ */
+router.put('/protection-means/installed/:type/:id', async (req, res) => {
+  try {
+    const { updateInstalledProtectionMean } = await import('./utils/protectionMeansAggregator.js');
+    const result = await updateInstalledProtectionMean(req.params.type, req.params.id, req.body);
+    res.json(result);
+  } catch (err) {
+    console.error('❌ Error updating installed protection mean:', err);
+    res.status(err.status || 500).json({
+      error: err.message,
+      duplicateLocations: err.duplicateLocations,
+    });
+  }
+});
+
+/**
  * DELETE /api/protection-means/inventory/:id - Видалити запис засобу зі складу
  */
 router.delete('/protection-means/inventory/:id', (req, res) => {

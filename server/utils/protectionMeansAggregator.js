@@ -562,6 +562,75 @@ function getCategoryIdFromCategory(categoryName) {
   return cat ? cat.id : null;
 }
 
+export async function updateInstalledProtectionMean(type, id, data) {
+  const invalid = (message, status = 400) => Object.assign(new Error(message), { status });
+  if (!['KTZI', 'AS', 'IKS'].includes(type) || !/^[1-9]\d*$/.test(String(id))) {
+    throw invalid('Невірний тип або ідентифікатор засобу');
+  }
+  const fields = [
+    'category', 'name', 'serialNumber', 'invertarNumber', 'releaseYear',
+    'manufacturerExploitationTerm', 'certificateInfo', 'notes',
+  ];
+  if (!data || fields.some((field) => typeof data[field] !== 'string')) {
+    throw invalid('Невірні дані засобу ТЗІ');
+  }
+  let categoryId = getCategoryIdFromCategory(data.category);
+  if (!data.category.trim() || !data.name.trim()) {
+    throw invalid("Заповніть назву та оберіть категорію засобу");
+  }
+  if (type === 'KTZI' && !categoryId) {
+    const current = await new Promise((resolve, reject) => {
+      db.get('SELECT categoryId, toolType, serialNumber FROM protection_means WHERE id = ?', [id], (error, row) => {
+        if (error) reject(error);
+        else resolve(row);
+      });
+    });
+    if (!current) throw invalid('Встановлений засіб не знайдено', 404);
+    if (current.toolType !== data.category) throw invalid('Невідома категорія засобу');
+    categoryId = current.categoryId;
+    if (!categoryId && (current.serialNumber || '') !== data.serialNumber) {
+      throw invalid('Оберіть відому категорію перед зміною серійного номера');
+    }
+  }
+  if (type !== 'KTZI' && !categoryId) throw invalid('Невідома категорія засобу');
+  if ((type === 'KTZI' && categoryId === 8) || (type !== 'KTZI' && categoryId !== 8)) {
+    throw invalid('Цю категорію не можна встановити на цьому об’єкті');
+  }
+
+  if (type === 'KTZI' && categoryId) {
+    const duplicate = await checkProtectionMeanDuplicate(
+      categoryId, data.serialNumber, null, id,
+    );
+    if (duplicate.isDuplicate) {
+      const error = invalid('Засіб з такою категорією та серійним номером вже існує', 409);
+      error.duplicateLocations = duplicate.duplicateLocations;
+      throw error;
+    }
+  }
+
+  const table = type === 'KTZI' ? 'protection_means' : type === 'AS' ? 'class_a_systems' : 'iks';
+  const sql = type === 'KTZI'
+    ? `UPDATE ${table} SET categoryId = ?, toolType = ?, name = ?, serialNumber = ?,
+       invertarNumber = ?, releaseYear = ?, manufacturerExploitationTerm = ?,
+       certificateInfo = ?, notes = ? WHERE id = ?`
+    : `UPDATE ${table} SET kzzName = ?, kzzSerial = ?, kzzExpertOpinionDate = ?,
+       kzzManufacturerExploitationTerm = ?, kzzExpertOpinionNumber = ?, kzzNotes = ?
+       WHERE id = ? AND kzzName IS NOT NULL AND kzzName != ''`;
+  const values = type === 'KTZI'
+    ? [categoryId, data.category, data.name, data.serialNumber, data.invertarNumber,
+       data.releaseYear, data.manufacturerExploitationTerm, data.certificateInfo, data.notes, id]
+    : [data.name, data.serialNumber, data.releaseYear, data.manufacturerExploitationTerm,
+       data.certificateInfo, data.notes, id];
+  await new Promise((resolve, reject) => {
+    db.run(sql, values, function (error) {
+      if (error) reject(error);
+      else if (!this.changes) reject(invalid('Встановлений засіб не знайдено', 404));
+      else resolve();
+    });
+  });
+  return { success: true };
+}
+
 /**
  * Встановити звичайний засіб ТЗІ на КТЗІ або КЗЗ від НСД на АС/ІКС
  */

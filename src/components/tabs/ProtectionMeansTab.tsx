@@ -5,6 +5,7 @@ import ProtectionMeansTable, {
   ProtectionMean,
 } from './ProtectionMeansTable';
 import ProtectionMeansModal from './ProtectionMeansModal';
+import InstalledProtectionMeanEditModal, { InstalledProtectionMean } from './InstalledProtectionMeanEditModal';
 import SelectObjectModal from './SelectObjectModal';
 import DuplicateErrorModal from '../modals/DuplicateErrorModal';
 import SuccessModal from '../modals/SuccessModal';
@@ -36,6 +37,7 @@ const ProtectionMeansTab = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedMean, setSelectedMean] = useState<ProtectionMean | null>(null);
+  const [installedMeanToEdit, setInstalledMeanToEdit] = useState<InstalledProtectionMean | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [meanToInstall, setMeanToInstall] = useState<ProtectionMean | null>(
@@ -114,6 +116,22 @@ const ProtectionMeansTab = () => {
 
   // Обробник редагування засобу зі складу
   const handleEditInventoryItem = (mean: ProtectionMean) => {
+    if (mean.status === 'installed') {
+      if (mean.objectType !== 'KTZI' && mean.objectType !== 'AS' && mean.objectType !== 'IKS') {
+        setError('Неможливо визначити джерело встановленого засобу');
+        setShowModal(false);
+        return;
+      }
+      const id = mean.objectType === 'KTZI' ? mean.id : mean.objectId;
+      if (!id) {
+        setError('Не знайдено ідентифікатор встановленого засобу');
+        setShowModal(false);
+        return;
+      }
+      setInstalledMeanToEdit({ ...mean, id, objectType: mean.objectType });
+      setShowModal(false);
+      return;
+    }
     setSelectedMean(mean);
     setShowModal(false);
     setShowAddForm(true);
@@ -151,7 +169,7 @@ const ProtectionMeansTab = () => {
     mean: ProtectionMean,
     object?: AssignedProtectionObject,
   ) => {
-    const objectId = object?.objectId || mean.objectId;
+    const objectId = object?.objectId || mean.objectId || mean.ktziId;
     const objectType = normalizeObjectType(
       object?.objectType || mean.objectType,
     );
@@ -161,14 +179,26 @@ const ProtectionMeansTab = () => {
       return;
     }
 
-    if (objectType === 'AS') {
-      window.location.hash = `#class-a:${objectId}`;
-    } else if (objectType === 'SP') {
-      window.location.hash = `#service-premises:${objectId}`;
-    } else if (objectType === 'KRT') {
-      window.location.hash = `#krt:${objectId}`;
-    } else if (objectType === 'IKS' || objectType === 'ІКС') {
-      window.location.hash = `#iks:${objectId}`;
+    const tabByType: Record<string, string> = {
+      AS: 'class-a',
+      SP: 'service-premises',
+      KRT: 'krt',
+      IKS: 'iks',
+      ІКС: 'iks',
+      KTZI: 'ktzi',
+    };
+    const tab = tabByType[objectType];
+    if (!tab) {
+      setError("Не вдалося визначити тип об'єкта для переходу");
+      handleCloseModal();
+      return;
+    }
+
+    const hash = `#${tab}:${objectId}`;
+    if (window.location.hash === hash) {
+      window.dispatchEvent(new Event('app:navigate'));
+    } else {
+      window.location.hash = hash;
     }
 
     handleCloseModal();
@@ -450,6 +480,19 @@ const ProtectionMeansTab = () => {
           onEdit={handleEditInventoryItem}
           onDelete={handleDeleteSuccess}
           onAssignmentChange={handleAssignmentChange}
+        />
+      )}
+      {installedMeanToEdit && (
+        <InstalledProtectionMeanEditModal
+          mean={installedMeanToEdit}
+          onClose={() => setInstalledMeanToEdit(null)}
+          onSaved={() => {
+            setInstalledMeanToEdit(null);
+            setSelectedMean(null);
+            setSuccessMessage('Засіб ТЗІ успішно редаговано');
+            setShowSuccessModal(true);
+            void fetchData();
+          }}
         />
       )}
 

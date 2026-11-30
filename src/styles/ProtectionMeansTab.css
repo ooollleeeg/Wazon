@@ -605,44 +605,6 @@
   font-size: 1rem;
 }
 
-.assigned-objects-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.assigned-object-item {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.65rem 0.75rem;
-  border-left: 3px solid #90cdf4;
-  border-radius: 4px;
-  background: #f7fbff;
-}
-
-.btn-remove-assignment {
-  border: 1px solid #dc3545;
-  border-radius: 4px;
-  background: #fff;
-  color: #dc3545;
-  cursor: pointer;
-  padding: 4px 8px;
-}
-
-.btn-remove-assignment:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
-
-.assigned-object-item span {
-  color: #2c3e50;
-  font-weight: bold;
-  font-size: 1rem;
-}
-
 .info-item p {
   color: #2c3e50;
   margin: 0;
@@ -691,6 +653,100 @@
 
 .modal-footer .btn-edit:active {
   transform: translateY(0);
+}
+
+.protection-means-tab .protection-mean-details {
+  width: 100%;
+  max-width: 750px;
+  max-height: 90vh;
+  overflow: hidden;
+}
+
+.protection-mean-details > .modal-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  gap: 1rem;
+}
+
+.protection-mean-details > .modal-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.protection-mean-details > .modal-body {
+  text-align: left;
+}
+
+.protection-mean-details .info-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.protection-mean-details .info-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.protection-mean-details .modal-section:last-child {
+  margin-bottom: 0;
+}
+
+.protection-mean-location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.protection-mean-location-actions .btn-primary,
+.protection-mean-location-actions .btn-secondary {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: normal;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.protection-mean-location-actions .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.protection-mean-location-actions .btn-secondary {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.protection-mean-location-actions .btn-primary:hover:not(:disabled),
+.protection-mean-location-actions .btn-secondary:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.protection-mean-location-actions .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.protection-mean-location-actions .btn-secondary:hover:not(:disabled) {
+  background: #d0d0d0;
+}
+
+.protection-mean-location-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .protection-mean-details .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .protection-mean-location-actions {
+    flex-direction: column;
+  }
 }
 
 /* ========== DELETE BUTTON IN MODAL ========== */

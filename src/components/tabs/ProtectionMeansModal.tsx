@@ -92,14 +92,6 @@ const ProtectionMeansModal = ({
     );
   };
 
-  const getKtziLabel = (mean: ProtectionMean) => {
-    if (!mean.ktziId) return null;
-
-    return `КТЗІ: ${mean.ktziAddress || 'Без адреси'}, каб. ${
-      mean.ktziPremisesNumber || '—'
-    } — ${mean.ktziSubdivisionName || 'Без підрозділу'}`;
-  };
-
   const handleRemoveAssignment = async (object: AssignedProtectionObject) => {
     const assignmentKey = `${object.objectType}-${object.objectId}`;
     setRemovingAssignment(assignmentKey);
@@ -139,31 +131,28 @@ const ProtectionMeansModal = ({
     }
   };
 
-  const assignedObjects: AssignedProtectionObject[] = mean.assignedObjects
-    ?.length
-    ? mean.assignedObjects
-    : [
-        {
-          objectId: mean.objectId,
-          objectName: mean.objectName,
-          objectType: mean.objectType,
-          objectAddress: mean.objectAddress,
-          premisesNumber: mean.premisesNumber ?? undefined,
-          subdivisionName: mean.subdivisionName ?? undefined,
-          departmentType: mean.departmentType,
-          systemClass: mean.systemClass,
-        },
-      ];
-  const uniqueStrings = (values: Array<string | undefined>) => [
-    ...new Set(values.filter((value): value is string => Boolean(value))),
-  ];
+  const assignedObject: AssignedProtectionObject = {
+    ...mean.assignedObjects?.[0],
+    objectId:
+      mean.objectType === 'KTZI'
+        ? mean.ktziId || mean.objectId
+        : mean.objectId || mean.assignedObjects?.[0]?.objectId,
+    objectType: mean.objectType || mean.assignedObjects?.[0]?.objectType,
+  };
+  const isKtzi = assignedObject.objectType === 'KTZI';
 
   return (
     <div className='modal-overlay' onClick={onClose}>
-      <div className='modal-content' onClick={(e) => e.stopPropagation()}>
+      <div
+        className='modal-content protection-mean-details'
+        onClick={(e) => e.stopPropagation()}
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='protection-mean-title'
+      >
         <div className='modal-header'>
-          <h2>{mean.name}</h2>
-          <button className='modal-close' onClick={onClose}>
+          <h2 id='protection-mean-title'>{mean.name}</h2>
+          <button className='modal-close' onClick={onClose} aria-label='Закрити'>
             ✕
           </button>
         </div>
@@ -230,151 +219,89 @@ const ProtectionMeansModal = ({
 
           {/* Інформація про установку (якщо встановлено) */}
           {mean.status === 'installed' &&
-            (mean.objectName || (mean.assignedObjects?.length ?? 0) > 0) && (
+            (mean.objectName || assignedObject.objectId) && (
               <section className='modal-section'>
                 <h3>
-                  {mean.objectType === 'KTZI'
+                  {isKtzi
                     ? '🏢 Встановлено на КТЗІ'
                     : "🏢 Встановлено на об'єкті"}
                 </h3>
                 <div className='info-grid'>
-                  {getKtziLabel(mean) && (
-                    <div className='info-item full-width'>
-                      <label>КТЗІ:</label>
-                      <strong>{getKtziLabel(mean)}</strong>
-                    </div>
+                  {!isKtzi && (
+                    <>
+                      <div className='info-item'>
+                        <label>Тип об'єкту:</label>
+                        <strong>{getObjectTypeLabel(assignedObject)}</strong>
+                      </div>
+                      <div className='info-item'>
+                        <label>Назва об'єкту:</label>
+                        <strong>
+                          {mean.objectName || assignedObject.objectName || '—'}
+                        </strong>
+                      </div>
+                    </>
                   )}
                   <div className='info-item'>
-                    <label>Тип об'єкту:</label>
+                    <label>Адреса:</label>
                     <strong>
-                      {uniqueStrings(
-                        assignedObjects.map(
-                          (object) => object.objectType || mean.objectType,
-                        ),
-                      )
-                        .map((type) => getObjectTypeLabel({ objectType: type }))
-                        .join(', ') || '—'}
+                      {mean.ktziAddress || mean.objectAddress || assignedObject.objectAddress || '—'}
                     </strong>
                   </div>
-                  {mean.objectType !== 'KTZI' && (
-                    <div className='info-item'>
-                      <label>Назва об'єкту:</label>
-                      <strong>
-                        {uniqueStrings(
-                          assignedObjects
-                            .filter((object) => object.objectType !== 'SP')
-                            .map((object) => object.objectName),
-                        ).join(', ') || '—'}
-                      </strong>
-                    </div>
-                  )}
                   <div className='info-item'>
                     <label>Номер приміщення:</label>
                     <strong>
-                      {uniqueStrings(
-                        assignedObjects.map((object) => object.premisesNumber),
-                      ).join(', ') ||
-                        mean.ktziPremisesNumber ||
-                        '—'}
+                      {mean.ktziPremisesNumber || mean.premisesNumber || assignedObject.premisesNumber || '—'}
                     </strong>
                   </div>
                   <div className='info-item'>
                     <label>Назва підрозділу:</label>
                     <strong>
-                      {uniqueStrings(
-                        assignedObjects.map((object) => object.subdivisionName),
-                      ).join(', ') ||
-                        mean.ktziSubdivisionName ||
-                        '—'}
+                      {mean.ktziSubdivisionName || mean.subdivisionName || assignedObject.subdivisionName || '—'}
                     </strong>
                   </div>
                   <div className='info-item'>
                     <label>Тип підрозділу:</label>
                     <strong>
-                      {uniqueStrings(
-                        assignedObjects.map((object) => object.departmentType),
-                      )
-                        .map(getDepartmentLabel)
-                        .join(', ') ||
-                        getDepartmentLabel(mean.departmentType) ||
-                        '—'}
+                      {getDepartmentLabel(mean.departmentType || assignedObject.departmentType)}
                     </strong>
                   </div>
-                  <div className='info-item full-width'>
-                    <label>Об’єкти ({assignedObjects.length}):</label>
-                    <div className='assigned-objects-list'>
-                      {assignedObjects.map((object, index) => (
-                        <div
-                          className='assigned-object-item'
-                          key={`${object.objectType}-${object.objectId}-${index}`}
-                        >
-                          <div>
-                            <strong>
-                              {object.objectType === 'KTZI'
-                                ? 'Засіб прив’язаний на рівні КТЗІ'
-                                : object.objectType === 'SP'
-                                  ? `Приміщення ${object.premisesNumber || '—'}`
-                                  : object.objectName || 'Без назви'}{' '}
-                              {object.objectType !== 'KTZI' &&
-                                `(${getObjectTypeLabel(object)})`}
-                            </strong>
-                            {object.objectType !== 'KTZI' &&
-                              object.subdivisionName && (
-                                <span>, {object.subdivisionName}</span>
-                              )}
-                            {object.objectType !== 'KTZI' &&
-                              object.objectAddress && (
-                                <span>, {object.objectAddress}</span>
-                              )}
-                          </div>
-                          {object.objectId && object.objectType !== 'KTZI' && (
-                            <button
-                              className='btn-primary'
-                              onClick={() => onNavigate(mean, object)}
-                            >
-                              → Перейти до{' '}
-                              {object.objectType === 'SP'
-                                ? `каб. ${object.premisesNumber || '—'}, ${
-                                    object.subdivisionName || 'підрозділу'
-                                  }`
-                                : object.objectName || 'об’єкта'}
-                            </button>
-                          )}
-                          {mean.ktziId && object.objectType === 'KTZI' && (
-                            <button
-                              className='btn-remove-assignment'
-                              onClick={() => setAssignmentToReturn(object)}
-                              disabled={
-                                removingAssignment ===
-                                `${object.objectType}-${object.objectId}`
-                              }
-                            >
-                              {removingAssignment ===
-                              `${object.objectType}-${object.objectId}`
-                                ? 'Повернення...'
-                                : 'Повернути на склад'}
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                </div>
+                <div className='protection-mean-location-actions'>
+                  {assignedObject.objectId && (
+                    <button
+                      type='button'
+                      className='btn-primary'
+                      onClick={() => onNavigate(mean, assignedObject)}
+                    >
+                      → Перейти до{' '}
+                      {isKtzi ? 'КТЗІ' : getObjectTypeLabel(assignedObject)}
+                    </button>
+                  )}
+                  {isKtzi && mean.ktziId && (
+                    <button
+                      type='button'
+                      className='btn-secondary'
+                      onClick={() => setAssignmentToReturn(assignedObject)}
+                      disabled={removingAssignment !== null}
+                    >
+                      {removingAssignment ? 'Повернення...' : 'Повернути на склад'}
+                    </button>
+                  )}
                 </div>
               </section>
             )}
         </div>
 
         <div className='modal-footer'>
-          {/* Кнопки для засобів на складі */}
+          <button
+            className='btn-edit'
+            onClick={() => onEdit?.(mean)}
+            title='Редагувати засіб'
+          >
+            ✏️ Редагувати
+          </button>
           {mean.status === 'in_stock' && (
             <>
-              <button
-                className='btn-edit'
-                onClick={() => onEdit?.(mean)}
-                title='Редагувати засіб'
-              >
-                ✏️ Редагувати
-              </button>
               <button
                 className='btn-delete'
                 onClick={handleDeleteClick}
