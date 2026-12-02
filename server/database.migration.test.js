@@ -156,6 +156,9 @@ process.env.VAZON_DB_PATH = databasePath;
 const initializationErrors = [];
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
+const originalConsoleLog = console.log;
+// Test runner reports use stdout; database logs written there can corrupt them.
+console.log = (...args) => originalConsoleError(...args);
 console.error = (...args) => {
   initializationErrors.push(args.join(' '));
   originalConsoleError(...args);
@@ -188,6 +191,7 @@ before(async () => {
 
 after(async () => {
   await new Promise((resolve) => db.close(resolve));
+  console.log = originalConsoleLog;
   console.error = originalConsoleError;
   console.warn = originalConsoleWarn;
   await fs.rm(databaseDirectory, { recursive: true, force: true });
