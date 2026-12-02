@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../../styles/TabContent.css';
 import '../../styles/GUNPResearchTab.css';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 interface ReportRow {
   rowNumber: number;
@@ -140,6 +141,32 @@ function GUNPResearchTab() {
             <p className='report-count'>
               Знайдено: {reportData.rows.length} записів
             </p>
+            <ExcelExportButton
+              fileName='Дослідження ГУНП'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'eventDate', label: 'Дата проведення робіт', header: 'Дата проведення робіт' },
+                { path: 'subdivisionName', label: 'Назва підрозділу', header: 'Назва підрозділу' },
+                { path: 'performer', label: 'Організація-виконавець', header: 'Організація-виконавець' },
+                { path: 'sp_instrumental', label: 'ІК приміщень', header: 'ІК приміщень' },
+                { path: 'as_special_research', label: 'Спец. досл. ПЕОМ', header: 'Спец. досл. ПЕОМ' },
+                { path: 'as_instrumental', label: 'ІК ПЕОМ', header: 'ІК ПЕОМ' },
+                { path: 'krt_instrumental', label: 'ІК КРТ', header: 'ІК КРТ' },
+                { path: 'as_special_check', label: 'КСП', header: 'КСП' },
+              ]}
+              records={[
+                ...reportData.rows.map((row) => ({
+                  ...row,
+                  eventDate: formatDate(row.eventDate),
+                })),
+                {
+                  ...reportData.totals,
+                  eventDate: reportData.totals.eventDate
+                    ? formatDate(reportData.totals.eventDate)
+                    : '',
+                },
+              ]}
+            />
           </div>
 
           <div className='table-wrapper'>

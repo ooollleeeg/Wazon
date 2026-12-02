@@ -4,6 +4,7 @@ import '../../styles/TZICheckTab.css';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 interface TZICheckRecord {
   id?: number;
@@ -353,6 +354,49 @@ function TZICheckTab() {
             <p className='report-count'>
               Знайдено: {reportData.rows.length} записів
             </p>
+            <ExcelExportButton
+              fileName='Перевірки ТЗІ'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'checkType', label: 'Вид перевірки', header: 'Вид перевірки' },
+                { path: 'checkOrganName', label: 'Хто перевіряв', header: 'Хто перевіряв' },
+                { path: 'organName', label: 'Кого перевіряли', header: 'Кого перевіряли' },
+                { path: 'period', label: 'Період проведення', header: 'Період проведення' },
+                { path: 'violationFirstCategory', label: 'Поруш. І кат.', header: 'Поруш. І кат.' },
+                { path: 'violationSecondCategory', label: 'Поруш. ІІ кат.', header: 'Поруш. ІІ кат.' },
+                { path: 'violationThirdCategory', label: 'Поруш. ІІІ кат.', header: 'Поруш. ІІІ кат.' },
+                { path: 'detailsViolation', label: 'Деталі порушень', header: 'Деталі порушень' },
+                { path: 'holdAccountable', label: 'Притягнення до відпов.', header: 'Притягнення до відпов.' },
+              ]}
+              records={[
+                ...reportData.rows.map((row, index) => ({
+                  rowNumber: row.rowNumber ?? index + 1,
+                  checkType: row.checkType || '—',
+                  checkOrganName: row.checkOrganName || '—',
+                  organName: row.organName,
+                  period: `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+                  violationFirstCategory: row.violationFirstCategory ?? 0,
+                  violationSecondCategory: row.violationSecondCategory ?? 0,
+                  violationThirdCategory: row.violationThirdCategory ?? 0,
+                  detailsViolation: row.detailsViolation || '—',
+                  holdAccountable: row.holdAccountable || '—',
+                })),
+                ...(reportData.totals
+                  ? [{
+                      rowNumber: reportData.totals.rowNumber || '∑',
+                      checkType: 'ПІДСУМОК',
+                      checkOrganName: '',
+                      organName: '',
+                      period: '',
+                      violationFirstCategory: reportData.totals.violationFirstCategory ?? 0,
+                      violationSecondCategory: reportData.totals.violationSecondCategory ?? 0,
+                      violationThirdCategory: reportData.totals.violationThirdCategory ?? 0,
+                      detailsViolation: '',
+                      holdAccountable: '',
+                    }]
+                  : []),
+              ]}
+            />
           </div>
 
           <div className='table-wrapper'>

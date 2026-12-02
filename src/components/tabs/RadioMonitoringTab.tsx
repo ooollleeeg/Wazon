@@ -4,6 +4,7 @@ import '../../styles/RadioMonitoringTab.css';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 export const MONITORING_TYPES = [
   'контрольованої території під час проведення закритих нарад (бесід)',
@@ -414,6 +415,28 @@ function RadioMonitoringTab() {
             <p className='rm-section-count'>
               Всього заходів за період: {records.length}
             </p>
+            <ExcelExportButton
+              fileName='Радіомоніторинг-звіт'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'monitoringType', label: 'Вид радіомоніторингу', header: 'Вид радіомоніторингу' },
+                { path: 'datesFormatted', label: 'Кількість заходів (дати)', header: 'Кількість заходів (дати)' },
+                { path: 'durationFormatted', label: 'Витрачений час', header: 'Витрачений час' },
+                { path: 'departments', label: 'Підрозділи, що проводили перевірку', header: 'Підрозділи, що проводили перевірку' },
+                { path: 'equipment', label: 'Апаратура, що застосовувалась', header: 'Апаратура, що застосовувалась' },
+              ]}
+              records={[
+                ...reportRows.map((row) => ({ ...row })),
+                ...(totals ? [{
+                  rowNumber: totals.rowNumber,
+                  monitoringType: 'ПІДСУМОК',
+                  datesFormatted: totals.eventsCount,
+                  durationFormatted: totals.durationFormatted,
+                  departments: '—',
+                  equipment: '—',
+                }] : []),
+              ]}
+            />
           </div>
 
           <div className='rm-table-wrapper'>
@@ -457,6 +480,25 @@ function RadioMonitoringTab() {
           <div className='rm-details-section'>
             <div className='rm-details-title'>
               <h4>📋 Деталізований перелік заходів за обраний період ({records.length})</h4>
+              <ExcelExportButton
+                fileName='Радіомоніторинг-деталізація'
+                columns={[
+                  { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                  { path: 'monitoringType', label: 'Вид р/м', header: 'Вид р/м' },
+                  { path: 'eventDate', label: 'Дата заходу', header: 'Дата заходу' },
+                  { path: 'durationFormatted', label: 'Витрачений час', header: 'Витрачений час' },
+                  { path: 'department', label: 'Підрозділ', header: 'Підрозділ' },
+                  { path: 'equipment', label: 'Застосована апаратура', header: 'Застосована апаратура' },
+                ]}
+                records={records.map((record, index) => ({
+                  rowNumber: record.rowNumber ?? index + 1,
+                  monitoringType: record.monitoringType,
+                  eventDate: formatDate(record.eventDate),
+                  durationFormatted: record.durationFormatted || formatDurationText(record.durationHours, record.durationMinutes),
+                  department: record.department,
+                  equipment: record.equipment,
+                }))}
+              />
             </div>
 
             {records.length === 0 ? (
@@ -528,6 +570,25 @@ function RadioMonitoringTab() {
           <div className='rm-section-header'>
             <h3>Усі записи про радіомоніторинг (в хронологічному порядку)</h3>
             <p className='rm-section-count'>Знайдено: {records.length} записів</p>
+            <ExcelExportButton
+              fileName='Радіомоніторинг'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'monitoringType', label: 'Вид р/м', header: 'Вид р/м' },
+                { path: 'eventDate', label: 'Дата заходу', header: 'Дата заходу' },
+                { path: 'durationFormatted', label: 'Витрачений час', header: 'Витрачений час' },
+                { path: 'department', label: 'Підрозділ', header: 'Підрозділ' },
+                { path: 'equipment', label: 'Застосована апаратура', header: 'Застосована апаратура' },
+              ]}
+              records={records.map((record, index) => ({
+                rowNumber: record.rowNumber ?? index + 1,
+                monitoringType: record.monitoringType,
+                eventDate: formatDate(record.eventDate),
+                durationFormatted: record.durationFormatted || formatDurationText(record.durationHours, record.durationMinutes),
+                department: record.department,
+                equipment: record.equipment,
+              }))}
+            />
           </div>
 
           {records.length === 0 ? (

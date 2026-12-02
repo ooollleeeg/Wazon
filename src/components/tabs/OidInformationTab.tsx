@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import '../../styles/TabContent.css';
 import '../../styles/OidInformationTab.css';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 type Category = 'II' | 'III' | 'IV';
 type Subdivision = 'apparatus' | 'territorial';
@@ -220,10 +221,101 @@ function OidInformationTab() {
     0,
   );
 
+  const toExportRecord = (
+    label: string,
+    apparatus: Record<Category, number>,
+    territorial: Record<Category, number>,
+  ) => {
+    const apparatusTotal = getTotal(apparatus);
+    const territorialTotal = getTotal(territorial);
+    return {
+      label,
+      apparatusII: apparatus.II,
+      apparatusIII: apparatus.III,
+      apparatusIV: apparatus.IV,
+      apparatusTotal,
+      territorialII: territorial.II,
+      territorialIII: territorial.III,
+      territorialIV: territorial.IV,
+      territorialTotal,
+      total: apparatusTotal + territorialTotal,
+    };
+  };
+  const buildExportSection = <
+    T extends {
+      key: string;
+      values: Record<Subdivision, Record<Category, number>>;
+    },
+  >(
+    title: string,
+    sectionRows: T[],
+    getLabel: (row: T) => string,
+  ) => {
+    const sumValues = (subdivision: Subdivision) =>
+      categories.reduce<Record<Category, number>>(
+        (sum, category) => {
+          sum[category] = sectionRows.reduce(
+            (total, row) => total + row.values[subdivision][category],
+            0,
+          );
+          return sum;
+        },
+        { II: 0, III: 0, IV: 0 },
+      );
+    return [
+      toExportRecord(title, sumValues('apparatus'), sumValues('territorial')),
+      ...sectionRows.map((row) =>
+        toExportRecord(
+          getLabel(row),
+          row.values.apparatus,
+          row.values.territorial,
+        ),
+      ),
+    ];
+  };
+  const exportRows = [
+    ...buildExportSection(
+      "1. Загальна кількість об'єктів, у тому числі",
+      rows,
+      (row) => sourceLabels[row.key],
+    ),
+    ...buildExportSection(
+      "2. Кількість атестованих об'єктів, у тому числі",
+      attestedRows,
+      (row) => sourceLabels[row.key],
+    ),
+    ...buildExportSection(
+      '3. Кількість об\'єктів, які обладнані засобами ТЗІ',
+      equippedRows,
+      (row) => sourceLabels[row.key],
+    ),
+    ...buildExportSection(
+      '4. Кількість автоматизованих систем, які мають чинні',
+      complianceRows,
+      (row) => complianceLabels[row.key],
+    ),
+  ];
+
   return (
     <div className='oid-information-container'>
       <div className='oid-information-header'>
         <h2>Відомості про об'єкти інформаційної діяльності</h2>
+        <ExcelExportButton
+          fileName='Відомості про ОІД'
+          columns={[
+            { path: 'label', label: 'Зміст відомостей', header: 'Зміст відомостей' },
+            { path: 'apparatusII', label: 'Апарату: II категорія', header: 'Апарату: II категорія' },
+            { path: 'apparatusIII', label: 'Апарату: III категорія', header: 'Апарату: III категорія' },
+            { path: 'apparatusIV', label: 'Апарату: IV категорія', header: 'Апарату: IV категорія' },
+            { path: 'apparatusTotal', label: 'Всього по апарату', header: 'Всього по апарату' },
+            { path: 'territorialII', label: 'Підрозділів: II категорія', header: 'Підрозділів: II категорія' },
+            { path: 'territorialIII', label: 'Підрозділів: III категорія', header: 'Підрозділів: III категорія' },
+            { path: 'territorialIV', label: 'Підрозділів: IV категорія', header: 'Підрозділів: IV категорія' },
+            { path: 'territorialTotal', label: 'Всього по підрозділах', header: 'Всього по підрозділах' },
+            { path: 'total', label: 'Загальна кількість', header: 'Загальна кількість' },
+          ]}
+          records={exportRows}
+        />
       </div>
       <div className='oid-table-wrapper'>
         <table className='oid-information-table'>

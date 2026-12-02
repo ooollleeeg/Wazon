@@ -4,6 +4,7 @@ import '../../styles/NPUResearchTab.css';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 interface NPURecord {
   id?: number;
@@ -365,6 +366,59 @@ function NPUResearchTab() {
             <p className='report-count'>
               Знайдено: {reportData.rows.length} записів
             </p>
+            <ExcelExportButton
+              fileName='Дослідження НПУ'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'period', label: 'Період проведення', header: 'Період проведення' },
+                { path: 'organName', label: 'Назва органу НП України', header: 'Назва органу НП України' },
+                ...(viewMode === 'report'
+                  ? [
+                      { path: 'order', label: '№ і дата доручення НПУ', header: '№ і дата доручення НПУ' },
+                      { path: 'spInstrumental', label: 'Приміщення ІК', header: 'Приміщення ІК' },
+                      { path: 'specialResearch', label: 'Спец. досл. ПЕОМ', header: 'Спец. досл. ПЕОМ' },
+                      { path: 'peomInstrumental', label: 'ПЕОМ ІК', header: 'ПЕОМ ІК' },
+                      { path: 'krtInstrumental', label: 'КРТ ІК', header: 'КРТ ІК' },
+                      { path: 'ksp', label: 'КСП', header: 'КСП' },
+                      { path: 'attestationActs', label: 'Актів атестації', header: 'Актів атестації' },
+                    ]
+                  : []),
+              ]}
+              records={[
+                ...reportData.rows.map((row, index) => ({
+                  rowNumber: row.rowNumber ?? index + 1,
+                  period: `${formatDate(row.startDate)} – ${formatDate(row.endDate)}`,
+                  organName: row.organName,
+                  ...(viewMode === 'report'
+                    ? {
+                        order: row.orderNumber
+                          ? `${row.orderNumber} від ${formatDate(row.orderDate || '')}`
+                          : '–',
+                        spInstrumental: row.spInstrumental,
+                        specialResearch: row.specialResearch,
+                        peomInstrumental: row.peomInstrumental,
+                        krtInstrumental: row.krtInstrumental,
+                        ksp: row.ksp,
+                        attestationActs: row.attestationActs,
+                      }
+                    : {}),
+                })),
+                ...(viewMode === 'report'
+                  ? [{
+                      rowNumber: reportData.totals.rowNumber || '',
+                      period: reportData.totals.organName,
+                      organName: 'ПІДСУМОК',
+                      order: '',
+                      spInstrumental: reportData.totals.spInstrumental,
+                      specialResearch: reportData.totals.specialResearch,
+                      peomInstrumental: reportData.totals.peomInstrumental,
+                      krtInstrumental: reportData.totals.krtInstrumental,
+                      ksp: reportData.totals.ksp,
+                      attestationActs: reportData.totals.attestationActs,
+                    }]
+                  : []),
+              ]}
+            />
           </div>
 
           <div className='table-wrapper'>

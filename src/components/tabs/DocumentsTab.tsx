@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import '../../styles/TabContent.css';
 import '../../styles/GUNPResearchTab.css';
+import ExcelExportButton from '../common/ExcelExportButton';
 
 interface ReportRow {
   rowNumber: number;
@@ -117,6 +118,17 @@ function DocumentsTab() {
               Звіт за період {formatDate(reportData.dateFrom)} –{' '}
               {formatDate(reportData.dateTo)}
             </h3>
+            <ExcelExportButton
+              fileName='Документи'
+              columns={[
+                { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
+                { path: 'category', label: 'Категорії документів', header: 'Категорії документів' },
+                { path: 'apparatus', label: 'Підрозділи апарату', header: 'Підрозділи апарату' },
+                { path: 'territorial', label: 'Територіальні підрозділи', header: 'Територіальні підрозділи' },
+                { path: 'total', label: 'Всього, шт.', header: 'Всього, шт.' },
+              ]}
+              records={reportData.rows.map((row) => ({ ...row }))}
+            />
           </div>
           <div className='table-wrapper'>
             <table className='gunp-report-table documents-report-table'>
