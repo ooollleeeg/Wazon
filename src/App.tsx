@@ -29,7 +29,7 @@ interface Tab {
   id: string;
   label: string;
   icon: string | React.FC<{ size?: number; color?: string }>;
-  component: React.FC;
+  component: React.ComponentType<{ expandedItemId?: number | null }>;
   color: string;
 }
 

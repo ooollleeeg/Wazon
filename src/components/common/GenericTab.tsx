@@ -161,7 +161,7 @@ export default function GenericTab({
       ? item.ktziInfo.protectionMeans
       : [];
     const uniqueMeans = new Map<string, ProtectionMeanDeleteOption>();
-    means.forEach((mean) => {
+    means.forEach((mean: ProtectionMeanDeleteOption) => {
       const key = [
         mean.categoryId || mean.toolType || '',
         mean.serialNumber || '',

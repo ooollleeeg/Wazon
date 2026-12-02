@@ -1,4 +1,3 @@
-import { AntivirusStats } from '../../types/antivirus';
 import './styles/AntivirusFilters.css';
 
 interface AntivirusFiltersProps {
@@ -12,13 +11,11 @@ interface AntivirusFiltersProps {
     systemClass: string;
     subdivisionType: string;
   }) => void;
-  stats: AntivirusStats | null;
 }
 
 const AntivirusFilters = ({
   filters,
   onFilterChange,
-  stats,
 }: AntivirusFiltersProps) => {
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilterChange({ ...filters, search: e.target.value });

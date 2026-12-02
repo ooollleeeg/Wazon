@@ -340,7 +340,7 @@ export default function GenericForm({
           const calculateFrom = targetField
             ? getCalculateFrom(targetField)
             : null;
-          if (calculateFrom) {
+          if (targetField && calculateFrom) {
             try {
               const calculatedDate = addCalendarOffset(value, calculateFrom);
               if (calculatedDate) {

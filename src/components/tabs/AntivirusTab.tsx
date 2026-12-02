@@ -140,7 +140,6 @@ const AntivirusTab = () => {
         <AntivirusFilters
           filters={filters}
           onFilterChange={handleFilterChange}
-          stats={stats}
         />
       )}
 
@@ -169,6 +168,7 @@ const AntivirusTab = () => {
       {/* Модальне вікно успіху */}
       {showSuccessModal && successMessage && (
         <SuccessModal
+          isOpen={showSuccessModal}
           message={successMessage}
           onClose={() => setShowSuccessModal(false)}
         />
