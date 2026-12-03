@@ -6,7 +6,13 @@ import SearchControlEquipmentModal from './SearchControlEquipmentModal';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
-import { getEquipmentVerificationStatus } from '../../utils/verificationStatusUtils';
+import ExcelExportButton from '../common/ExcelExportButton';
+import {
+  formatDaysRemaining,
+  getEquipmentVerificationStatus,
+  getLatestVerificationsPerPart,
+  getStatusIcon,
+} from '../../utils/verificationStatusUtils';
 import { EquipmentItem, EquipmentStats } from '../../types/equipment';
 import '../../styles/SearchControlEquipmentTab.css';
 
@@ -254,10 +260,48 @@ const SearchControlEquipmentTab = () => {
         )}
 
         {!loading && equipment.length > 0 && (
-          <SearchControlEquipmentTable
-            equipment={equipment}
-            onViewDetails={handleViewDetails}
-          />
+          <>
+            <ExcelExportButton
+              fileName='Вимірювальна та пошукова техніка'
+              columns={[
+                { path: 'category', label: 'Категорія', header: 'Категорія' },
+                { path: 'name', label: 'Назва', header: 'Назва' },
+                { path: 'serialNumber', label: 'Серійний номер', header: 'Серійний номер' },
+                { path: 'releaseYear', label: 'Рік випуску', header: 'Рік випуску' },
+                { path: 'technicalCondition', label: 'Технічний стан', header: 'Технічний стан' },
+                { path: 'price', label: 'Ціна за одиницю', header: 'Ціна за одиницю' },
+                { path: 'verificationStatus', label: 'Повірка', header: 'Повірка' },
+              ]}
+              records={equipment.map((item) => {
+                const status = getEquipmentVerificationStatus(item.verifications);
+                const latestVerifications = getLatestVerificationsPerPart(item.verifications);
+                const archivedCount = item.verifications
+                  ? item.verifications.length - latestVerifications.length
+                  : 0;
+                return {
+                  category: item.category === 'Спеціальна пошукова техніка'
+                    ? 'Пошукова'
+                    : 'Вимірювальна',
+                  name: [item.name, item.notes].filter(Boolean).join('\n'),
+                  serialNumber: item.serialNumber || '—',
+                  releaseYear: item.releaseYear || '—',
+                  technicalCondition: item.technicalCondition === 'справна'
+                    ? 'Справна'
+                    : 'Несправна',
+                  price: item.pricePerUnit
+                    ? `${Number(item.pricePerUnit).toLocaleString('uk-UA')} грн.`
+                    : '—',
+                  verificationStatus: latestVerifications.length > 0
+                    ? `${getStatusIcon(status.status)} ${formatDaysRemaining(status.days)}${archivedCount > 0 ? ` (+${archivedCount} архівних)` : ''}`
+                    : '—',
+                };
+              })}
+            />
+            <SearchControlEquipmentTable
+              equipment={equipment}
+              onViewDetails={handleViewDetails}
+            />
+          </>
         )}
       </div>
 

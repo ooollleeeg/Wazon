@@ -40,6 +40,48 @@ interface ProtectionMeansTableProps {
   searchTerm?: string;
 }
 
+export const getProtectionMeanObjectTypeLabel = (
+  mean: ProtectionMean,
+): string => {
+  if (mean.status === 'in_stock') return '—';
+
+  const typeMap: Record<string, string> = {
+    AS: 'АС',
+    SP: 'Службове приміщення',
+    KRT: 'КРТ',
+    IKS: 'ІКС',
+    KTZI: 'КТЗІ',
+    INVENTORY: 'На складі',
+  };
+
+  const types = mean.assignedObjects?.length
+    ? mean.assignedObjects.map((object) => object.objectType)
+    : [mean.objectType];
+  const labels = [
+    ...new Set(types.filter((type): type is string => Boolean(type))),
+  ].map((type) => typeMap[type] || type);
+  return labels.join(', ') || '—';
+};
+
+export const getProtectionMeanInstallationLabel = (
+  mean: ProtectionMean,
+): string => {
+  if (mean.status === 'in_stock') return 'На складі';
+  if (mean.category === 'КЗЗ від НСД') {
+    return [
+      mean.subdivisionName || 'Без підрозділу',
+      ...(mean.objectType === 'AS'
+        ? [`прим. № ${mean.premisesNumber || '—'}`]
+        : []),
+      mean.objectName || 'Без назви',
+    ].join(', ');
+  }
+
+  return `${mean.ktziSubdivisionName || 'Без підрозділу'}, прим. № ${
+    mean.ktziPremisesNumber || '—'
+  }`;
+};
+
 const ProtectionMeansTable = ({
   means,
   onViewDetails,
@@ -55,44 +97,6 @@ const ProtectionMeansTable = ({
       default:
         return <span className='badge badge-unknown'>⚠️ Невідомо</span>;
     }
-  };
-
-  const getObjectTypeLabel = (mean: ProtectionMean): string => {
-    if (mean.status === 'in_stock') return '—';
-
-    const typeMap: Record<string, string> = {
-      AS: 'АС',
-      SP: 'Службове приміщення',
-      KRT: 'КРТ',
-      IKS: 'ІКС',
-      KTZI: 'КТЗІ',
-      INVENTORY: 'На складі',
-    };
-
-    const types = mean.assignedObjects?.length
-      ? mean.assignedObjects.map((object) => object.objectType)
-      : [mean.objectType];
-    const labels = [
-      ...new Set(types.filter((type): type is string => Boolean(type))),
-    ].map((type) => typeMap[type] || type);
-    return labels.join(', ') || '—';
-  };
-
-  const getInstallationLabel = (mean: ProtectionMean): string => {
-    if (mean.status === 'in_stock') return 'На складі';
-    if (mean.category === 'КЗЗ від НСД') {
-      return [
-        mean.subdivisionName || 'Без підрозділу',
-        ...(mean.objectType === 'AS'
-          ? [`прим. № ${mean.premisesNumber || '—'}`]
-          : []),
-        mean.objectName || 'Без назви',
-      ].join(', ');
-    }
-
-    return `${mean.ktziSubdivisionName || 'Без підрозділу'}, прим. № ${
-      mean.ktziPremisesNumber || '—'
-    }`;
   };
 
   if (means.length === 0) {
@@ -144,10 +148,12 @@ const ProtectionMeansTable = ({
               </td>
               <td className='object-cell'>
                 <span className={mean.status === 'in_stock' ? 'na' : undefined}>
-                  {getInstallationLabel(mean)}
+                  {getProtectionMeanInstallationLabel(mean)}
                 </span>
               </td>
-              <td className='object-type-cell'>{getObjectTypeLabel(mean)}</td>
+              <td className='object-type-cell'>
+                {getProtectionMeanObjectTypeLabel(mean)}
+              </td>
               <td className='status-cell'>{getStatusBadge(mean.status)}</td>
               <td className='action-cell'>
                 <button

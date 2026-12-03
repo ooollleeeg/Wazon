@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AntivirusItem, AntivirusGroup } from '../../types/antivirus';
+import ExcelExportButton from '../common/ExcelExportButton';
 import './styles/AntivirusTable.css';
 
 interface AntivirusTableProps {
@@ -7,42 +8,42 @@ interface AntivirusTableProps {
   onEditAntivirus: (antivirusName: string) => void;
 }
 
+export const groupAntivirusItems = (items: AntivirusItem[]): AntivirusGroup[] => {
+  const groups: Map<string, AntivirusGroup> = new Map();
+
+  items.forEach((item) => {
+    if (!groups.has(item.antivirus)) {
+      groups.set(item.antivirus, {
+        name: item.antivirus,
+        count: 0,
+        items: [],
+        opinionNumber: item.antivirusOpinionNumber,
+        opinionDate: item.antivirusOpinionDate,
+      });
+    }
+
+    const group = groups.get(item.antivirus)!;
+    group.count++;
+    group.items.push(item);
+    if (
+      item.antivirusOpinionDate &&
+      (!group.opinionDate ||
+        new Date(item.antivirusOpinionDate) > new Date(group.opinionDate))
+    ) {
+      group.opinionDate = item.antivirusOpinionDate;
+    }
+    if (item.antivirusOpinionNumber && !group.opinionNumber) {
+      group.opinionNumber = item.antivirusOpinionNumber;
+    }
+  });
+
+  return Array.from(groups.values()).sort((a, b) =>
+    a.name.localeCompare(b.name, 'uk-UA'),
+  );
+};
+
 const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
-  // Агрегувати дані по унікальним антивірусам
-  const groupedByAntivirus = useMemo(() => {
-    const groups: Map<string, AntivirusGroup> = new Map();
-
-    items.forEach((item) => {
-      if (!groups.has(item.antivirus)) {
-        groups.set(item.antivirus, {
-          name: item.antivirus,
-          count: 0,
-          items: [],
-          opinionNumber: item.antivirusOpinionNumber,
-          opinionDate: item.antivirusOpinionDate,
-        });
-      }
-
-      const group = groups.get(item.antivirus)!;
-      group.count++;
-      group.items.push(item);
-      // Оновити дату останнього оновлення
-      if (
-        item.antivirusOpinionDate &&
-        (!group.opinionDate ||
-          new Date(item.antivirusOpinionDate) > new Date(group.opinionDate))
-      ) {
-        group.opinionDate = item.antivirusOpinionDate;
-      }
-      if (item.antivirusOpinionNumber && !group.opinionNumber) {
-        group.opinionNumber = item.antivirusOpinionNumber;
-      }
-    });
-
-    return Array.from(groups.values()).sort((a, b) =>
-      a.name.localeCompare(b.name, 'uk-UA'),
-    );
-  }, [items]);
+  const groupedByAntivirus = useMemo(() => groupAntivirusItems(items), [items]);
 
   if (groupedByAntivirus.length === 0) {
     return (
@@ -55,6 +56,23 @@ const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
   return (
     <div className='antivirus-table-wrapper'>
       <h2>📋 Встановлені антивіруси</h2>
+      <ExcelExportButton
+        fileName='Антивірусне ПЗ'
+        columns={[
+          { path: 'name', label: 'Антивірусне ПЗ', header: 'Антивірусне ПЗ' },
+          { path: 'count', label: "Кількість об'єктів", header: "Кількість об'єктів" },
+          { path: 'opinionNumber', label: 'Номер експертного висновку', header: 'Номер експертного висновку' },
+          { path: 'opinionDate', label: 'Дата експертного висновку', header: 'Дата експертного висновку' },
+        ]}
+        records={groupedByAntivirus.map((group) => ({
+          name: group.name,
+          count: group.count,
+          opinionNumber: group.opinionNumber || '—',
+          opinionDate: group.opinionDate
+            ? new Date(group.opinionDate).toLocaleDateString('uk-UA')
+            : '—',
+        }))}
+      />
       <table className='antivirus-table'>
         <thead>
           <tr>
@@ -97,6 +115,31 @@ const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
       {/* Детальна таблиця по об'єктам */}
       <div className='antivirus-details-section'>
         <h2>📍 Розташування антивірусів по об'єктам</h2>
+        <ExcelExportButton
+          fileName='Розташування антивірусів'
+          columns={[
+            { path: 'antivirus', label: 'Антивірусне ПЗ', header: 'Антивірусне ПЗ' },
+            { path: 'source', label: 'Тип системи', header: 'Тип системи' },
+            { path: 'systemName', label: 'Назва системи', header: 'Назва системи' },
+            { path: 'systemClass', label: 'Клас', header: 'Клас' },
+            { path: 'subdivisionName', label: 'Підрозділ', header: 'Підрозділ' },
+            { path: 'subdivisionType', label: 'Тип підрозділу', header: 'Тип підрозділу' },
+            { path: 'address', label: 'Адреса', header: 'Адреса' },
+          ]}
+          records={groupedByAntivirus.flatMap((group) =>
+            group.items.map((item) => ({
+              antivirus: group.name,
+              source: item.sourceTable === 'class_a_systems' ? 'АС' : 'ІКС',
+              systemName: item.systemName,
+              systemClass: item.systemClass,
+              subdivisionName: item.subdivisionName,
+              subdivisionType: item.subdivisionType === 'підрозділ апарату'
+                ? 'Апарат'
+                : 'Територіальний',
+              address: item.address || '—',
+            })),
+          )}
+        />
         {groupedByAntivirus.map((group) => (
           <div key={`details-${group.name}`} className='antivirus-detail-card'>
             <h3>🦠 {group.name}</h3>

@@ -3,6 +3,8 @@ import ProtectionMeansFilters from './ProtectionMeansFilters';
 import ProtectionMeansTable, {
   AssignedProtectionObject,
   ProtectionMean,
+  getProtectionMeanInstallationLabel,
+  getProtectionMeanObjectTypeLabel,
 } from './ProtectionMeansTable';
 import ProtectionMeansModal from './ProtectionMeansModal';
 import InstalledProtectionMeanEditModal, { InstalledProtectionMean } from './InstalledProtectionMeanEditModal';
@@ -10,6 +12,7 @@ import SelectObjectModal from './SelectObjectModal';
 import DuplicateErrorModal from '../modals/DuplicateErrorModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
+import ExcelExportButton from '../common/ExcelExportButton';
 import { validateBeforeSave } from '../../utils/protectionMeansValidation';
 import { PROTECTION_MEANS_CATEGORIES } from '../../constants/protectionMeansCategories';
 import '../../styles/ProtectionMeansTab.css';
@@ -463,12 +466,33 @@ const ProtectionMeansTab = () => {
       ) : error ? (
         <p className='error'>{error}</p>
       ) : (
-        <ProtectionMeansTable
-          means={allMeans}
-          onViewDetails={handleViewDetails}
-          onInstall={handleOpenInstallModal}
-          searchTerm={filters.search}
-        />
+        <>
+          <ExcelExportButton
+            fileName='Засоби ТЗІ'
+            columns={[
+              { path: 'category', label: 'Категорія', header: 'Категорія' },
+              { path: 'name', label: 'Назва засобу', header: 'Назва засобу' },
+              { path: 'serialNumber', label: 'Серійний номер', header: 'Серійний номер' },
+              { path: 'installation', label: "Об'єкт установки", header: "Об'єкт установки" },
+              { path: 'objectType', label: "Тип об'єкту", header: "Тип об'єкту" },
+              { path: 'status', label: 'Статус', header: 'Статус' },
+            ]}
+            records={allMeans.map((mean) => ({
+              category: mean.category,
+              name: mean.name,
+              serialNumber: mean.serialNumber || '—',
+              installation: getProtectionMeanInstallationLabel(mean),
+              objectType: getProtectionMeanObjectTypeLabel(mean),
+              status: mean.status === 'installed' ? 'Встановлено' : 'На складі',
+            }))}
+          />
+          <ProtectionMeansTable
+            means={allMeans}
+            onViewDetails={handleViewDetails}
+            onInstall={handleOpenInstallModal}
+            searchTerm={filters.search}
+          />
+        </>
       )}
 
       {/* Модаль перегляду деталей */}
