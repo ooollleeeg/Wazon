@@ -38,6 +38,7 @@ const SearchControlEquipmentTab = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false); // ✅ Додано для спінера під час збереження
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Завантажити дані
   const fetchEquipment = async () => {
@@ -166,6 +167,7 @@ const SearchControlEquipmentTab = () => {
     if (!equipmentToDelete) return;
 
     try {
+      setIsDeleting(true);
       const response = await fetch(
         `/api/search-control-equipment/${equipmentToDelete.id}`,
         {
@@ -184,6 +186,8 @@ const SearchControlEquipmentTab = () => {
     } catch (err) {
       console.error('❌ Error deleting equipment:', err);
       setError('Помилка при видаленні');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -337,6 +341,7 @@ const SearchControlEquipmentTab = () => {
       {showDeleteModal && equipmentToDelete && (
         <DeleteConfirmModal
           fullName={equipmentToDelete.name}
+          isLoading={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => {
             setShowDeleteModal(false);
@@ -344,6 +349,8 @@ const SearchControlEquipmentTab = () => {
           }}
         />
       )}
+
+      {isDeleting && <LoadingSpinner fullScreen label='Видалення запису...' />}
 
       {/* Модальне вікно успішної операції */}
       <SuccessModal

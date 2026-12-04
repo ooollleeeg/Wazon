@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './styles/SearchControlEquipmentModal.css';
 import LoadingSpinner from '../common/LoadingSpinner'; // ✅ Імпортувати спінер
 
@@ -50,6 +50,7 @@ const SearchControlEquipmentModal = ({
   });
 
   const [verifications, setVerifications] = useState<Verification[]>([]);
+  const tempIdRef = useRef(0);
   const [newVerification, setNewVerification] = useState<Partial<Verification>>(
     {
       deviceName: '',
@@ -152,27 +153,43 @@ const SearchControlEquipmentModal = ({
     ) {
       setErrors({
         verification:
-          "Обов'язкові поля: назва засобу, серійний номер, дата реєстрації свідоцтва та дата дійсності",
+          "Обов'язкові поля: назва засобу, серійний номер, дата реєстрації та термін дії свідоцтва",
       });
       return;
     }
 
+    // Переконатися, що verificationCost є числом
+    const verificationData = {
+      ...newVerification,
+      verificationCost:
+        typeof newVerification.verificationCost === 'number'
+          ? newVerification.verificationCost
+          : parseFloat(String(newVerification.verificationCost)) || 0,
+    };
+
+    const emptyVerification = {
+      deviceName: '',
+      serialNumber: '',
+      certificateRegNumber: '',
+      verificationDate: '',
+      validUntil: '',
+      verificationCost: 0,
+    };
+
+    // Новий запис ще не збережено: повірки накопичуються локально
+    // з тимчасовим від'ємним id і відправляються разом із записом
     if (!equipment?.id) {
-      console.error('Equipment ID is missing');
-      setErrors({ verification: 'ID обладнання не знайдено' });
+      tempIdRef.current -= 1;
+      setVerifications([
+        ...verifications,
+        { ...verificationData, id: tempIdRef.current } as Verification,
+      ]);
+      setNewVerification(emptyVerification);
+      setErrors({});
       return;
     }
 
     try {
-      // Переконатися, що verificationCost є числом
-      const verificationData = {
-        ...newVerification,
-        verificationCost:
-          typeof newVerification.verificationCost === 'number'
-            ? newVerification.verificationCost
-            : parseFloat(String(newVerification.verificationCost)) || 0,
-      };
-
       const response = await fetch(
         `/api/search-control-equipment/${equipment.id}/verification`,
         {
@@ -212,8 +229,8 @@ const SearchControlEquipmentModal = ({
   };
 
   const handleDeleteVerification = async (verificationId: number) => {
-    if (!equipment?.id) {
-      console.error('Equipment ID is missing');
+    if (!equipment?.id || verificationId < 0) {
+      setVerifications(verifications.filter((v) => v.id !== verificationId));
       return;
     }
 
@@ -244,7 +261,10 @@ const SearchControlEquipmentModal = ({
     if (!validateForm()) return;
 
     // Перевірити, чи є незбережена повірка в формі
-    let finalVerifications = [...verifications];
+    // Тимчасові від'ємні id перетворюються на 0 (нова повірка)
+    const finalVerifications = verifications.map((v) =>
+      v.id < 0 ? { ...v, id: 0 } : v,
+    );
     if (
       newVerification.deviceName ||
       newVerification.serialNumber ||
@@ -278,7 +298,7 @@ const SearchControlEquipmentModal = ({
   };
 
   return (
-    <div className='modal-overlay' onClick={onClose}>
+    <div className='modal-overlay' onClick={isSaving ? undefined : onClose}>
       <div
         className='modal-content search-control-modal'
         onClick={(e) => e.stopPropagation()}
@@ -444,20 +464,22 @@ const SearchControlEquipmentModal = ({
                 {/* Список повірок */}
                 {verifications.length > 0 && (
                   <div className='verifications-list'>
-                    <h4>Записи про повірку:</h4>
+                    <h4>Записи про повірочні свідоцтва:</h4>
                     {verifications.map((v) => (
                       <div key={v.id} className='verification-record'>
                         <div className='verification-info'>
                           <div>
-                            <strong>Назва та умовне позначення засобу:</strong>{' '}
+                            <strong>Назва засобу, що повірявся:</strong>{' '}
                             {v.deviceName || '—'}
                           </div>
                           <div>
-                            <strong>Серійний номер:</strong>{' '}
+                            <strong>Серійний номер засобу:</strong>{' '}
                             {v.serialNumber || '—'}
                           </div>
                           <div>
-                            <strong>Реєстраційний номер:</strong>{' '}
+                            <strong>
+                              Реєстраційний номер свідоцтва про повірку:
+                            </strong>{' '}
                             {v.certificateRegNumber || '—'}
                           </div>
                           <div>
@@ -465,11 +487,11 @@ const SearchControlEquipmentModal = ({
                             {v.verificationDate}
                           </div>
                           <div>
-                            <strong>Дійсне до:</strong> {v.validUntil}
+                            <strong>Свідоцтво дійсне до:</strong> {v.validUntil}
                           </div>
                           {v.verificationCost && (
                             <div>
-                              <strong>Вартість:</strong>{' '}
+                              <strong>Вартість повірки засобу:</strong>{' '}
                               {v.verificationCost.toLocaleString('uk-UA')} грн
                             </div>
                           )}
@@ -489,11 +511,11 @@ const SearchControlEquipmentModal = ({
 
                 {/* Форма додавання нової повірки */}
                 <div className='new-verification-form'>
-                  <h4>Додати нову повірку</h4>
+                  <h4>Додати запис про повірочне свідоцтво</h4>
 
                   <div className='form-group'>
                     <label htmlFor='deviceName'>
-                      Назва та умовне позначення засобу{' '}
+                      Назва засобу, що повірявся{' '}
                       <span className='required-marker'>*</span>
                     </label>
                     <input
@@ -510,7 +532,8 @@ const SearchControlEquipmentModal = ({
 
                   <div className='form-group'>
                     <label htmlFor='serialNumber'>
-                      Серійний номер <span className='required-marker'>*</span>
+                      Серійний номер засобу
+                      <span className='required-marker'>*</span>
                     </label>
                     <input
                       id='serialNumber'
@@ -526,7 +549,7 @@ const SearchControlEquipmentModal = ({
 
                   <div className='form-group'>
                     <label htmlFor='certRegNumber'>
-                      Реєстраційний номер свідоцтва
+                      Реєстраційний номер свідоцтва про повірку
                     </label>
                     <input
                       id='certRegNumber'
@@ -559,7 +582,8 @@ const SearchControlEquipmentModal = ({
 
                     <div className='form-group'>
                       <label htmlFor='validUntil'>
-                        Дійсне до <span className='required-marker'>*</span>
+                        Свідоцтво дійсне до{' '}
+                        <span className='required-marker'>*</span>
                       </label>
                       <input
                         id='validUntil'
@@ -576,7 +600,9 @@ const SearchControlEquipmentModal = ({
                   </div>
 
                   <div className='form-group'>
-                    <label htmlFor='verCost'>Вартість повірки (грн)</label>
+                    <label htmlFor='verCost'>
+                      Вартість повірки засобу (грн.)
+                    </label>
                     <input
                       id='verCost'
                       type='number'
@@ -595,7 +621,7 @@ const SearchControlEquipmentModal = ({
                     className='btn-add-verification'
                     onClick={handleAddVerification}
                   >
-                    + Додати повірку
+                    + Додати запис про повірочне свідоцтво
                   </button>
                 </div>
               </section>
@@ -604,36 +630,21 @@ const SearchControlEquipmentModal = ({
           {/* ✅ Закрити fieldset */}
           {/* Кнопки дій */}
           <div className='modal-actions'>
-            {isSaving ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '10px',
-                  width: '100%',
-                }}
-              >
-                <LoadingSpinner /> {/* ✅ Показати спінер під час збереження */}
-                <span>Збереження...</span>
-              </div>
-            ) : (
-              <>
-                <button type='submit' className='btn-primary'>
-                  💾 Зберегти
-                </button>
-                <button
-                  type='button'
-                  className='btn-secondary'
-                  onClick={onClose}
-                >
-                  ✕ Скасувати
-                </button>
-              </>
-            )}
+            <button type='submit' className='btn-primary' disabled={isSaving}>
+              💾 Зберегти
+            </button>
+            <button
+              type='button'
+              className='btn-secondary'
+              onClick={onClose}
+              disabled={isSaving}
+            >
+              ✕ Скасувати
+            </button>
           </div>
         </form>
       </div>
+      {isSaving && <LoadingSpinner fullScreen label='Збереження запису...' />}
     </div>
   );
 };
