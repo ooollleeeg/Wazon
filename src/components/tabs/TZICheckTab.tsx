@@ -682,7 +682,9 @@ function TZICheckTab() {
               <div className='form-section'>
                 <h4>Загальні відомості про перевірку</h4>
                 <div className='form-group'>
-                  <label>Вид перевірки *</label>
+                  <label>
+                    Вид перевірки <span className='required-marker'>*</span>
+                  </label>
                   <input
                     type='text'
                     name='checkType'
@@ -703,7 +705,10 @@ function TZICheckTab() {
 
                 <div className='form-grid two-column'>
                   <div className='form-group'>
-                    <label>Орган, що проводив перевірку *</label>
+                    <label>
+                      Орган, що проводив перевірку{' '}
+                      <span className='required-marker'>*</span>
+                    </label>
                     <input
                       type='text'
                       name='checkOrganName'
@@ -714,7 +719,10 @@ function TZICheckTab() {
                     />
                   </div>
                   <div className='form-group'>
-                    <label>Підрозділ, що перевірявся *</label>
+                    <label>
+                      Підрозділ, що перевірявся{' '}
+                      <span className='required-marker'>*</span>
+                    </label>
                     <input
                       type='text'
                       name='organName'
@@ -732,7 +740,9 @@ function TZICheckTab() {
                 <h4>Період проведення</h4>
                 <div className='form-grid two-column'>
                   <div className='form-group'>
-                    <label>Дата початку *</label>
+                    <label>
+                      Дата початку <span className='required-marker'>*</span>
+                    </label>
                     <input
                       type='date'
                       name='startDate'
@@ -742,7 +752,10 @@ function TZICheckTab() {
                     />
                   </div>
                   <div className='form-group'>
-                    <label>Дата закінчення *</label>
+                    <label>
+                      Дата закінчення{' '}
+                      <span className='required-marker'>*</span>
+                    </label>
                     <input
                       type='date'
                       name='endDate'
@@ -820,37 +833,24 @@ function TZICheckTab() {
               </div>
 
               <div className='modal-buttons'>
-                {isSubmitting ? (
-                  <div className='modal-submitting-status'>
-                    <LoadingSpinner
-                      size='small'
-                      label={
-                        editingId ? 'Збереження змін...' : 'Додавання запису...'
-                      }
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      type='button'
-                      className='btn-cancel'
-                      onClick={() => {
-                        setShowModal(false);
-                        setEditingId(null);
-                      }}
-                      disabled={isSubmitting}
-                    >
-                      Скасувати
-                    </button>
-                    <button
-                      type='submit'
-                      className='btn-submit'
-                      disabled={isSubmitting}
-                    >
-                      {editingId ? '✓ Зберегти зміни' : '✓ Додати запис'}
-                    </button>
-                  </>
-                )}
+                <button
+                  type='button'
+                  className='btn-cancel'
+                  onClick={() => {
+                    setShowModal(false);
+                    setEditingId(null);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Скасувати
+                </button>
+                <button
+                  type='submit'
+                  className='btn-submit'
+                  disabled={isSubmitting}
+                >
+                  {editingId ? '✓ Зберегти зміни' : '✓ Додати запис'}
+                </button>
               </div>
             </form>
           </div>
@@ -868,6 +868,13 @@ function TZICheckTab() {
           }}
           isLoading={isDeleting}
         />
+      )}
+
+      {isSubmitting && (
+        <LoadingSpinner fullScreen label='Збереження запису...' />
+      )}
+      {isDeleting && (
+        <LoadingSpinner fullScreen label='Видалення запису...' />
       )}
 
       {/* Success Notification Modal */}

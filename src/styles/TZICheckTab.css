@@ -583,6 +583,10 @@
   letter-spacing: 0.3px;
 }
 
+.required-marker {
+  color: #d32f2f;
+}
+
 .form-group input[type='text'],
 .form-group input[type='date'],
 .form-group input[type='number'],
