@@ -300,7 +300,9 @@ const SearchControlEquipmentModal = ({
               <h3>📋 Основна інформація</h3>
 
               <div className='form-group'>
-                <label htmlFor='category'>Категорія *</label>
+                <label htmlFor='category'>
+                  Категорія <span className='required-marker'>*</span>
+                </label>
                 <select
                   id='category'
                   name='category'
@@ -322,7 +324,9 @@ const SearchControlEquipmentModal = ({
               </div>
 
               <div className='form-group'>
-                <label htmlFor='name'>Назва обладнання *</label>
+                <label htmlFor='name'>
+                  Назва обладнання <span className='required-marker'>*</span>
+                </label>
                 <input
                   id='name'
                   type='text'
@@ -379,7 +383,9 @@ const SearchControlEquipmentModal = ({
                 </div>
 
                 <div className='form-group'>
-                  <label htmlFor='technicalCondition'>Технічний стан *</label>
+                  <label htmlFor='technicalCondition'>
+                    Технічний стан <span className='required-marker'>*</span>
+                  </label>
                   <select
                     id='technicalCondition'
                     name='technicalCondition'
@@ -487,7 +493,8 @@ const SearchControlEquipmentModal = ({
 
                   <div className='form-group'>
                     <label htmlFor='deviceName'>
-                      Назва та умовне позначення засобу *
+                      Назва та умовне позначення засобу{' '}
+                      <span className='required-marker'>*</span>
                     </label>
                     <input
                       id='deviceName'
@@ -502,7 +509,9 @@ const SearchControlEquipmentModal = ({
                   </div>
 
                   <div className='form-group'>
-                    <label htmlFor='serialNumber'>Серійний номер *</label>
+                    <label htmlFor='serialNumber'>
+                      Серійний номер <span className='required-marker'>*</span>
+                    </label>
                     <input
                       id='serialNumber'
                       type='text'
@@ -534,7 +543,8 @@ const SearchControlEquipmentModal = ({
                   <div className='form-row'>
                     <div className='form-group'>
                       <label htmlFor='verDate'>
-                        Дата реєстрації свідоцтва *
+                        Дата реєстрації свідоцтва{' '}
+                        <span className='required-marker'>*</span>
                       </label>
                       <input
                         id='verDate'
@@ -548,7 +558,9 @@ const SearchControlEquipmentModal = ({
                     </div>
 
                     <div className='form-group'>
-                      <label htmlFor='validUntil'>Дійсне до *</label>
+                      <label htmlFor='validUntil'>
+                        Дійсне до <span className='required-marker'>*</span>
+                      </label>
                       <input
                         id='validUntil'
                         type='date'
