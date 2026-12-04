@@ -917,6 +917,7 @@
   color: #2d3748;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* MODAL FOOTER (view modal) */

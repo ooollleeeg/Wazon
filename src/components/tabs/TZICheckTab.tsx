@@ -358,15 +358,51 @@ function TZICheckTab() {
               fileName='Перевірки ТЗІ'
               columns={[
                 { path: 'rowNumber', label: '№ з/п', header: '№ з/п' },
-                { path: 'checkType', label: 'Вид перевірки', header: 'Вид перевірки' },
-                { path: 'checkOrganName', label: 'Хто перевіряв', header: 'Хто перевіряв' },
-                { path: 'organName', label: 'Кого перевіряли', header: 'Кого перевіряли' },
-                { path: 'period', label: 'Період проведення', header: 'Період проведення' },
-                { path: 'violationFirstCategory', label: 'Поруш. І кат.', header: 'Поруш. І кат.' },
-                { path: 'violationSecondCategory', label: 'Поруш. ІІ кат.', header: 'Поруш. ІІ кат.' },
-                { path: 'violationThirdCategory', label: 'Поруш. ІІІ кат.', header: 'Поруш. ІІІ кат.' },
-                { path: 'detailsViolation', label: 'Деталі порушень', header: 'Деталі порушень' },
-                { path: 'holdAccountable', label: 'Притягнення до відпов.', header: 'Притягнення до відпов.' },
+                {
+                  path: 'checkType',
+                  label: 'Вид перевірки',
+                  header: 'Вид перевірки',
+                },
+                {
+                  path: 'checkOrganName',
+                  label: 'Хто перевіряв',
+                  header: 'Хто перевіряв',
+                },
+                {
+                  path: 'organName',
+                  label: 'Кого перевіряли',
+                  header: 'Кого перевіряли',
+                },
+                {
+                  path: 'period',
+                  label: 'Період проведення',
+                  header: 'Період проведення',
+                },
+                {
+                  path: 'violationFirstCategory',
+                  label: 'Поруш. І кат.',
+                  header: 'Поруш. І кат.',
+                },
+                {
+                  path: 'violationSecondCategory',
+                  label: 'Поруш. ІІ кат.',
+                  header: 'Поруш. ІІ кат.',
+                },
+                {
+                  path: 'violationThirdCategory',
+                  label: 'Поруш. ІІІ кат.',
+                  header: 'Поруш. ІІІ кат.',
+                },
+                {
+                  path: 'detailsViolation',
+                  label: 'Деталі порушень',
+                  header: 'Деталі порушень',
+                },
+                {
+                  path: 'holdAccountable',
+                  label: 'Притягнення до відпов.',
+                  header: 'Притягнення до відпов.',
+                },
               ]}
               records={[
                 ...reportData.rows.map((row, index) => ({
@@ -382,18 +418,23 @@ function TZICheckTab() {
                   holdAccountable: row.holdAccountable || '—',
                 })),
                 ...(reportData.totals
-                  ? [{
-                      rowNumber: reportData.totals.rowNumber || '∑',
-                      checkType: 'ПІДСУМОК',
-                      checkOrganName: '',
-                      organName: '',
-                      period: '',
-                      violationFirstCategory: reportData.totals.violationFirstCategory ?? 0,
-                      violationSecondCategory: reportData.totals.violationSecondCategory ?? 0,
-                      violationThirdCategory: reportData.totals.violationThirdCategory ?? 0,
-                      detailsViolation: '',
-                      holdAccountable: '',
-                    }]
+                  ? [
+                      {
+                        rowNumber: reportData.totals.rowNumber || '∑',
+                        checkType: 'ПІДСУМОК',
+                        checkOrganName: '',
+                        organName: '',
+                        period: '',
+                        violationFirstCategory:
+                          reportData.totals.violationFirstCategory ?? 0,
+                        violationSecondCategory:
+                          reportData.totals.violationSecondCategory ?? 0,
+                        violationThirdCategory:
+                          reportData.totals.violationThirdCategory ?? 0,
+                        detailsViolation: '',
+                        holdAccountable: '',
+                      },
+                    ]
                   : []),
               ]}
             />
@@ -508,7 +549,7 @@ function TZICheckTab() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className='modal-header'>
-              <h3>👁️ Перегляд відомостей перевірки ТЗІ</h3>
+              <h3>👁️ Перегляд відомостей щодо перевірки ТЗІ</h3>
               <button
                 className='modal-close'
                 onClick={() => setShowViewModal(false)}
@@ -556,17 +597,17 @@ function TZICheckTab() {
                 <h4>Кількість виявлених порушень за категоріями</h4>
                 <div className='view-grid three-column'>
                   <div className='view-item'>
-                    <label>Порушення І категорії:</label>
+                    <label>І категорії:</label>
                     <strong>{viewingRecord.violationFirstCategory ?? 0}</strong>
                   </div>
                   <div className='view-item'>
-                    <label>Порушення ІІ категорії:</label>
+                    <label>ІІ категорії:</label>
                     <strong>
                       {viewingRecord.violationSecondCategory ?? 0}
                     </strong>
                   </div>
                   <div className='view-item'>
-                    <label>Порушення ІІІ категорії:</label>
+                    <label>ІІІ категорії:</label>
                     <strong>{viewingRecord.violationThirdCategory ?? 0}</strong>
                   </div>
                 </div>
@@ -718,33 +759,36 @@ function TZICheckTab() {
                 <h4>Кількість виявлених порушень за категоріями</h4>
                 <div className='form-grid three-column'>
                   <div className='form-group'>
-                    <label>Порушення І категорії</label>
+                    <label>І категорії</label>
                     <input
                       type='number'
                       name='violationFirstCategory'
                       value={formData.violationFirstCategory}
                       onChange={handleInputChange}
                       min='0'
+                      style={{ width: '5rem' }}
                     />
                   </div>
                   <div className='form-group'>
-                    <label>Порушення ІІ категорії</label>
+                    <label>ІІ категорії</label>
                     <input
                       type='number'
                       name='violationSecondCategory'
                       value={formData.violationSecondCategory}
                       onChange={handleInputChange}
                       min='0'
+                      style={{ width: '5rem' }}
                     />
                   </div>
                   <div className='form-group'>
-                    <label>Порушення ІІІ категорії</label>
+                    <label>ІІІ категорії</label>
                     <input
                       type='number'
                       name='violationThirdCategory'
                       value={formData.violationThirdCategory}
                       onChange={handleInputChange}
                       min='0'
+                      style={{ width: '5rem' }}
                     />
                   </div>
                 </div>
