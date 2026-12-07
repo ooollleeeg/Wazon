@@ -1,0 +1,57 @@
+.license-terms-layout {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
+
+.license-terms-card {
+  padding: 2rem;
+  background: #fff;
+  border: 1px solid var(--neutral-200);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  color: var(--neutral-800);
+}
+
+.license-terms-card section + section {
+  margin-top: 1.5rem;
+}
+
+.license-terms-intro {
+  margin-bottom: 1.5rem;
+  font-weight: 400;
+}
+
+.license-terms-card h3 {
+  margin-bottom: 0.5rem;
+  color: var(--neutral-900);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.license-terms-card p {
+  line-height: 1.75;
+}
+
+.license-terms-card section p + p {
+  margin-top: 0.75rem;
+}
+
+.license-terms-footer {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--neutral-200);
+  color: var(--neutral-700);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .license-terms-layout {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  .license-terms-card {
+    padding: 1.25rem;
+  }
+}

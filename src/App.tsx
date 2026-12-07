@@ -18,6 +18,7 @@ import ExpirationMonitoringTab from './components/tabs/ExpirationMonitoringTab';
 import OidInformationTab from './components/tabs/OidInformationTab';
 import ReportsTab from './components/tabs/ReportsTab';
 import DocumentSettingsTab from './components/tabs/DocumentSettingsTab';
+import LicenseTermsTab from './components/tabs/LicenseTermsTab';
 import ComputerIcon from './components/icons/ComputerIcon';
 import CopierIcon from './components/icons/CopierIcon';
 import {
@@ -158,6 +159,13 @@ const TABS: Tab[] = [
     label: 'Налаштування',
     icon: '⚙️',
     component: DocumentSettingsTab,
+    color: '#667eea',
+  },
+  {
+    id: 'license-terms',
+    label: 'Ліцензійні умови',
+    icon: '📜',
+    component: LicenseTermsTab,
     color: '#667eea',
   },
 ];
