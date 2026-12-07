@@ -256,7 +256,7 @@ function AppContent() {
 
         {/* Center content */}
         <div className='header-content'>
-          <h1>Інформаційно-пошукова система "ГОРЩИК"</h1>
+          <h1>Інформаційно-пошукова система "Вазон"</h1>
           <p className='subtitle'>Технічний захист інформації</p>
         </div>
 

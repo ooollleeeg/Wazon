@@ -5,6 +5,7 @@ import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import SuccessModal from '../modals/SuccessModal';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ExcelExportButton from '../common/ExcelExportButton';
+import { useDocumentSettings } from '../../context/DocumentSettingsContext';
 
 export const MONITORING_TYPES = [
   'контрольованої території під час проведення закритих нарад (бесід)',
@@ -60,6 +61,7 @@ const initialFormData: RadioMonitoringRecord = {
 };
 
 function RadioMonitoringTab() {
+  const { settings } = useDocumentSettings();
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
@@ -159,7 +161,10 @@ function RadioMonitoringTab() {
 
   const handleOpenAddModal = () => {
     setEditingId(null);
-    setFormData(initialFormData);
+    setFormData({
+      ...initialFormData,
+      department: settings.workPerformer,
+    });
     setShowModal(true);
   };
 
@@ -756,7 +761,10 @@ function RadioMonitoringTab() {
               {/* 1 - Вид радіомоніторингу */}
               <div className='rm-form-group'>
                 <label htmlFor='rmTypeSelect'>
-                  1. Вид радіомоніторингу *
+                  1. Вид радіомоніторингу{' '}
+                  <span className='rm-required-mark' aria-hidden='true'>
+                    *
+                  </span>
                 </label>
                 <select
                   id='rmTypeSelect'
@@ -776,7 +784,10 @@ function RadioMonitoringTab() {
               {/* 2 - Дата проведення заходу */}
               <div className='rm-form-group'>
                 <label htmlFor='rmEventDate'>
-                  2. Дата проведення заходу *
+                  2. Дата проведення заходу{' '}
+                  <span className='rm-required-mark' aria-hidden='true'>
+                    *
+                  </span>
                 </label>
                 <input
                   id='rmEventDate'
@@ -790,7 +801,12 @@ function RadioMonitoringTab() {
 
               {/* 3 - Витрачений час (години, хвилини) */}
               <div className='rm-form-group'>
-                <label>3. Витрачений час (години, хвилини) *</label>
+                <label>
+                  3. Витрачений час (години, хвилини){' '}
+                  <span className='rm-required-mark' aria-hidden='true'>
+                    *
+                  </span>
+                </label>
                 <div className='rm-time-inputs'>
                   <div className='rm-time-field'>
                     <input
@@ -822,7 +838,10 @@ function RadioMonitoringTab() {
               {/* 4 - Підрозділ, що проводив моніторинг */}
               <div className='rm-form-group'>
                 <label htmlFor='rmDepartment'>
-                  4. Підрозділ, що проводив моніторинг *
+                  4. Підрозділ, що проводив моніторинг{' '}
+                  <span className='rm-required-mark' aria-hidden='true'>
+                    *
+                  </span>
                 </label>
                 <input
                   id='rmDepartment'
@@ -838,7 +857,10 @@ function RadioMonitoringTab() {
               {/* 5 - Застосована апаратура */}
               <div className='rm-form-group'>
                 <label htmlFor='rmEquipment'>
-                  5. Застосована апаратура *
+                  5. Застосована апаратура{' '}
+                  <span className='rm-required-mark' aria-hidden='true'>
+                    *
+                  </span>
                 </label>
                 <input
                   id='rmEquipment'

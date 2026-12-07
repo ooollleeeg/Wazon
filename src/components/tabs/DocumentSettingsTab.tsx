@@ -9,6 +9,11 @@ export default function DocumentSettingsTab() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [verifiedBackup, setVerifiedBackup] = useState<File | null>(null);
+  const [databaseError, setDatabaseError] = useState('');
+  const [databaseMessage, setDatabaseMessage] = useState('');
+  const [isDatabaseBusy, setIsDatabaseBusy] = useState(false);
 
   useEffect(() => setFormData(settings), [settings]);
 
@@ -36,6 +41,104 @@ export default function DocumentSettingsTab() {
       setError((saveError as Error).message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const getApiError = async (response: Response) => {
+    if (response.status === 413) {
+      return 'Файл завеликий для перевірки або відновлення (максимум 1 ГБ).';
+    }
+    if (response.headers.get('content-type')?.includes('application/json')) {
+      const body = await response.json();
+      if (typeof body.error === 'string') return body.error;
+    }
+    return `Не вдалося виконати запит (код ${response.status}).`;
+  };
+
+  const downloadBackup = async () => {
+    setDatabaseError('');
+    setDatabaseMessage('');
+    setIsDatabaseBusy(true);
+    try {
+      const response = await fetch('/api/database/backup');
+      if (!response.ok) {
+        throw new Error(await getApiError(response));
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `vazon-backup-${new Date()
+        .toISOString()
+        .replace(/[:.]/g, '-')}.sqlite`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setDatabaseMessage(
+        'Резервну копію створено та передано для завантаження.',
+      );
+    } catch (backupError) {
+      setDatabaseError((backupError as Error).message);
+    } finally {
+      setIsDatabaseBusy(false);
+    }
+  };
+
+  const verifyBackup = async () => {
+    if (!backupFile) return;
+    setDatabaseError('');
+    setDatabaseMessage('');
+    setVerifiedBackup(null);
+    setIsDatabaseBusy(true);
+    try {
+      const response = await fetch('/api/database/backup/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: backupFile,
+      });
+      if (!response.ok) {
+        throw new Error(await getApiError(response));
+      }
+      const result = await response.json();
+      setVerifiedBackup(backupFile);
+      setDatabaseMessage(result.message);
+    } catch (verifyError) {
+      setDatabaseError((verifyError as Error).message);
+    } finally {
+      setIsDatabaseBusy(false);
+    }
+  };
+
+  const restoreBackup = async () => {
+    if (!backupFile || verifiedBackup !== backupFile) return;
+    const confirmed = window.confirm(
+      'Відновлення замінить поточні дані даними з вибраної копії. Перед заміною буде створена захисна копія поточної бази. Продовжити?',
+    );
+    if (!confirmed) return;
+
+    setDatabaseError('');
+    setDatabaseMessage('');
+    setIsDatabaseBusy(true);
+    try {
+      const response = await fetch('/api/database/backup/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: backupFile,
+      });
+      if (!response.ok) {
+        throw new Error(await getApiError(response));
+      }
+      const result = await response.json();
+      setDatabaseMessage(
+        `${result.message} Захисну копію збережено в папці backups поруч із базою: ${result.safetyBackup}`,
+      );
+      setVerifiedBackup(null);
+    } catch (restoreError) {
+      setDatabaseError((restoreError as Error).message);
+    } finally {
+      setIsDatabaseBusy(false);
     }
   };
 
@@ -180,6 +283,85 @@ export default function DocumentSettingsTab() {
           </button>
         </div>
       </form>
+
+      <section
+        className='database-backup-section'
+        aria-labelledby='database-backup-title'
+      >
+        <div className='form-header'>
+          <h2 className='form-title' id='database-backup-title'>
+            Резервування та відновлення бази даних
+          </h2>
+        </div>
+        <p className='document-settings-description'>
+          Резервна копія завантажується як файл SQLite. Перед відновленням
+          перевірте її цілісність. Поточна база автоматично копіюється перед
+          заміною.
+        </p>
+
+        {databaseError && (
+          <div className='error-message document-settings-message' role='alert'>
+            {databaseError}
+          </div>
+        )}
+        {databaseMessage && (
+          <div className='document-settings-message success' role='status'>
+            {databaseMessage}
+          </div>
+        )}
+
+        <div className='database-backup-actions'>
+          <button
+            className='btn-submit'
+            type='button'
+            onClick={downloadBackup}
+            disabled={isDatabaseBusy}
+          >
+            {isDatabaseBusy ? 'Виконується...' : 'Створити резервну копію'}
+          </button>
+        </div>
+
+        <div className='form-group database-backup-file'>
+          <label htmlFor='database-backup-file'>
+            Файл резервної копії для перевірки або відновлення
+          </label>
+          <input
+            id='database-backup-file'
+            type='file'
+            accept='.sqlite,.sqlite3,.db,application/vnd.sqlite3'
+            disabled={isDatabaseBusy}
+            onChange={(event) => {
+              setBackupFile(event.target.files?.[0] || null);
+              setVerifiedBackup(null);
+              setDatabaseError('');
+              setDatabaseMessage('');
+            }}
+          />
+        </div>
+
+        <div className='database-backup-actions'>
+          <button
+            className='btn-submit'
+            type='button'
+            onClick={verifyBackup}
+            disabled={isDatabaseBusy || !backupFile}
+          >
+            Перевірити копію
+          </button>
+          <button
+            className='btn-submit database-restore-button'
+            type='button'
+            onClick={restoreBackup}
+            disabled={
+              isDatabaseBusy ||
+              !backupFile ||
+              verifiedBackup !== backupFile
+            }
+          >
+            Відновити з копії
+          </button>
+        </div>
+      </section>
     </section>
   );
 }

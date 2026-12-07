@@ -546,6 +546,11 @@
   letter-spacing: 0.3px;
 }
 
+.npu-required-mark {
+  color: #e53e3e;
+  font-weight: 700;
+}
+
 .form-group input[type='text'],
 .form-group input[type='date'],
 .form-group input[type='number'],

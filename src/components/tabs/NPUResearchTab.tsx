@@ -663,7 +663,12 @@ function NPUResearchTab() {
                 <h4>Період проведення</h4>
                 <div className='form-grid two-column'>
                   <div className='form-group'>
-                    <label>Дата початку *</label>
+                    <label>
+                      Дата початку{' '}
+                      <span className='npu-required-mark' aria-hidden='true'>
+                        *
+                      </span>
+                    </label>
                     <input
                       type='date'
                       name='startDate'
@@ -673,7 +678,12 @@ function NPUResearchTab() {
                     />
                   </div>
                   <div className='form-group'>
-                    <label>Дата закінчення *</label>
+                    <label>
+                      Дата закінчення{' '}
+                      <span className='npu-required-mark' aria-hidden='true'>
+                        *
+                      </span>
+                    </label>
                     <input
                       type='date'
                       name='endDate'
@@ -689,7 +699,12 @@ function NPUResearchTab() {
               <div className='form-section'>
                 <h4>Орган Національної поліції України</h4>
                 <div className='form-group'>
-                  <label>Назва органу НПУ *</label>
+                  <label>
+                    Назва органу НПУ{' '}
+                    <span className='npu-required-mark' aria-hidden='true'>
+                      *
+                    </span>
+                  </label>
                   <input
                     type='text'
                     name='organName'

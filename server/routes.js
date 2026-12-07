@@ -1,4 +1,8 @@
 import express from 'express';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import sqlite3 from 'sqlite3';
 import {
   objectTypes,
   isValidObjectType,
@@ -18,7 +22,7 @@ import {
   getAntivirusData,
   updateAntivirusOnAllObjects,
 } from './utils/dbHelpers.js';
-import { db } from './database.js';
+import { db, dbPath } from './database.js';
 import {
   attachObjectToKtzi,
   getKtziObjects,
@@ -33,6 +37,280 @@ import {
 } from './utils/ktzi.js';
 
 const router = express.Router();
+
+let databaseMaintenance = false;
+let activeApiRequests = 0;
+const idleWaiters = [];
+
+router.use((req, res, next) => {
+  if (req.path.startsWith('/database/backup')) {
+    return next();
+  }
+  if (databaseMaintenance) {
+    return res.status(503).json({
+      error: 'База даних тимчасово недоступна під час резервування або відновлення.',
+    });
+  }
+
+  activeApiRequests += 1;
+  let released = false;
+  const releaseRequest = () => {
+    if (released) return;
+    released = true;
+    activeApiRequests -= 1;
+    if (activeApiRequests === 0) {
+      idleWaiters.splice(0).forEach((resolve) => resolve());
+    }
+  };
+  res.once('finish', releaseRequest);
+  res.once('close', releaseRequest);
+  next();
+});
+
+class BackupValidationError extends Error {}
+
+const beginDatabaseMaintenance = async () => {
+  if (databaseMaintenance) {
+    throw new Error('Інша операція з базою даних уже виконується.');
+  }
+  databaseMaintenance = true;
+  if (activeApiRequests > 0) {
+    await new Promise((resolve) => idleWaiters.push(resolve));
+  }
+};
+
+const endDatabaseMaintenance = () => {
+  databaseMaintenance = false;
+};
+
+const makeBackupFilename = (prefix = 'vazon-backup') =>
+  `${prefix}-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`;
+
+const createTemporaryDirectory = () =>
+  fs.mkdtemp(path.join(os.tmpdir(), 'vazon-database-'));
+
+const removeTemporaryDirectory = async (directory) => {
+  if (!directory) return;
+  try {
+    await fs.rm(directory, { recursive: true, force: true });
+  } catch (error) {
+    console.error('Не вдалося видалити тимчасові файли резервування:', error);
+  }
+};
+
+const runDatabaseBackup = (filename, filenameIsDestination = true) =>
+  new Promise((resolve, reject) => {
+    let backup;
+    const finish = (error) => {
+      backup.finish(() => (error ? reject(error) : resolve()));
+    };
+    const step = () => {
+      backup.step(-1, (error, completed) => {
+        if (error) {
+          finish(error);
+        } else if (completed) {
+          finish();
+        } else {
+          step();
+        }
+      });
+    };
+
+    backup = db.backup(
+      filename,
+      'main',
+      'main',
+      filenameIsDestination,
+      (error) => {
+        if (error) reject(error);
+        else step();
+      },
+    );
+  });
+
+const restoreDatabaseBackup = (sourcePath) =>
+  runDatabaseBackup(sourcePath, false);
+
+const validateDatabaseBackup = async (backupPath) => {
+  const backupDb = await new Promise((resolve, reject) => {
+    const connection = new sqlite3.Database(
+      backupPath,
+      sqlite3.OPEN_READONLY,
+      (error) => (error ? reject(error) : resolve(connection)),
+    );
+  });
+
+  try {
+    const integrityResult = await new Promise((resolve, reject) => {
+      backupDb.get('PRAGMA integrity_check', (error, row) => {
+        if (error) reject(error);
+        else resolve(row?.integrity_check);
+      });
+    });
+    if (integrityResult !== 'ok') {
+      throw new BackupValidationError(
+        `Перевірка цілісності SQLite не пройдена: ${integrityResult || 'невідома помилка'}.`,
+      );
+    }
+
+    const applicationTable = await new Promise((resolve, reject) => {
+      backupDb.get(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ktzi'",
+        (error, row) => {
+          if (error) reject(error);
+          else resolve(row);
+        },
+      );
+    });
+    if (!applicationTable) {
+      throw new BackupValidationError(
+        'Файл цілісний, але не схожий на базу даних Vazon: не знайдено таблицю ktzi.',
+      );
+    }
+  } catch (error) {
+    if (error instanceof BackupValidationError) throw error;
+    throw new BackupValidationError(
+      `Не вдалося прочитати файл SQLite: ${error.message}`,
+    );
+  } finally {
+    await new Promise((resolve, reject) => {
+      backupDb.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+};
+
+const writeUploadedBackup = async (body, directory) => {
+  if (!Buffer.isBuffer(body) || body.length === 0) {
+    throw new BackupValidationError('Не отримано файл резервної копії.');
+  }
+  const backupPath = path.join(directory, 'uploaded-backup.sqlite');
+  await fs.writeFile(backupPath, body, { flag: 'wx' });
+  await validateDatabaseBackup(backupPath);
+  return backupPath;
+};
+
+router.get('/database/backup', async (_req, res) => {
+  let temporaryDirectory;
+  let maintenanceStarted = false;
+  try {
+    await beginDatabaseMaintenance();
+    maintenanceStarted = true;
+    temporaryDirectory = await createTemporaryDirectory();
+    const backupPath = path.join(temporaryDirectory, 'vazon-backup.sqlite');
+    await runDatabaseBackup(backupPath);
+    await validateDatabaseBackup(backupPath);
+  } catch (error) {
+    console.error('Не вдалося створити резервну копію бази даних:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ error: `Не вдалося створити копію: ${error.message}` });
+    }
+    await removeTemporaryDirectory(temporaryDirectory);
+    return;
+  } finally {
+    if (maintenanceStarted) endDatabaseMaintenance();
+  }
+
+  const backupPath = path.join(temporaryDirectory, 'vazon-backup.sqlite');
+  res.download(backupPath, makeBackupFilename(), (error) => {
+    if (error) {
+      if (res.headersSent) {
+        console.error('Помилка передавання резервної копії:', error);
+      } else {
+        res.status(500).json({ error: 'Не вдалося передати резервну копію.' });
+      }
+    }
+    void removeTemporaryDirectory(temporaryDirectory);
+  });
+});
+
+router.post(
+  '/database/backup/verify',
+  express.raw({ type: 'application/octet-stream', limit: '1gb' }),
+  async (req, res) => {
+    let temporaryDirectory;
+    try {
+      temporaryDirectory = await createTemporaryDirectory();
+      await writeUploadedBackup(req.body, temporaryDirectory);
+      res.json({ valid: true, message: 'Копія цілісна та розпізнана як база Vazon.' });
+    } catch (error) {
+      const isInvalidBackup = error instanceof BackupValidationError;
+      if (!isInvalidBackup) {
+        console.error('Не вдалося перевірити резервну копію:', error);
+      }
+      res.status(isInvalidBackup ? 400 : 500).json({
+        error: isInvalidBackup
+          ? error.message
+          : `Не вдалося перевірити копію: ${error.message}`,
+      });
+    } finally {
+      await removeTemporaryDirectory(temporaryDirectory);
+    }
+  },
+);
+
+router.post(
+  '/database/backup/restore',
+  express.raw({ type: 'application/octet-stream', limit: '1gb' }),
+  async (req, res) => {
+    let temporaryDirectory;
+    let maintenanceStarted = false;
+    try {
+      temporaryDirectory = await createTemporaryDirectory();
+      const uploadedBackupPath = await writeUploadedBackup(
+        req.body,
+        temporaryDirectory,
+      );
+
+      await beginDatabaseMaintenance();
+      maintenanceStarted = true;
+
+      const backupDirectory = path.join(path.dirname(dbPath), 'backups');
+      await fs.mkdir(backupDirectory, { recursive: true });
+      const safetyBackupPath = path.join(
+        backupDirectory,
+        makeBackupFilename('vazon-before-restore'),
+      );
+      await runDatabaseBackup(safetyBackupPath);
+      await validateDatabaseBackup(safetyBackupPath);
+
+      try {
+        await restoreDatabaseBackup(uploadedBackupPath);
+        await validateDatabaseBackup(dbPath);
+      } catch (restoreError) {
+        try {
+          await restoreDatabaseBackup(safetyBackupPath);
+        } catch (rollbackError) {
+          console.error('Не вдалося повернути базу з захисної копії:', rollbackError);
+          throw new Error(
+            `Відновлення не вдалося (${restoreError.message}), і автоматичне повернення також не вдалося (${rollbackError.message}). Захисна копія збережена: ${safetyBackupPath}`,
+          );
+        }
+        throw new Error(
+          `Відновлення не вдалося; поточну базу повернуто із захисної копії. ${restoreError.message}`,
+        );
+      }
+
+      res.json({
+        success: true,
+        message: 'Базу даних відновлено.',
+        safetyBackup: path.basename(safetyBackupPath),
+      });
+    } catch (error) {
+      const isInvalidBackup = error instanceof BackupValidationError;
+      if (!isInvalidBackup) {
+        console.error('Не вдалося відновити базу даних:', error);
+      }
+      res.status(isInvalidBackup ? 400 : 500).json({
+        error: isInvalidBackup
+          ? error.message
+          : `Не вдалося відновити базу: ${error.message}`,
+      });
+    } finally {
+      if (maintenanceStarted) endDatabaseMaintenance();
+      await removeTemporaryDirectory(temporaryDirectory);
+    }
+  },
+);
 
 const queryAll = (query, params = []) =>
   new Promise((resolve, reject) => {

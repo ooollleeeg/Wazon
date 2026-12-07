@@ -539,6 +539,11 @@
   color: #2d3748;
 }
 
+.rm-required-mark {
+  color: #e53e3e;
+  font-weight: 700;
+}
+
 .rm-form-group select,
 .rm-form-group input[type='text'],
 .rm-form-group input[type='date'],

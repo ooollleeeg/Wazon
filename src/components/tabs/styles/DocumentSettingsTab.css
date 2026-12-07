@@ -63,8 +63,43 @@
   cursor: wait;
 }
 
+.database-backup-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--neutral-200);
+}
+
+.database-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.database-backup-file {
+  margin-top: 1.5rem;
+}
+
+.database-backup-file input {
+  width: 100%;
+}
+
+.database-restore-button {
+  background: var(--danger-color);
+}
+
+.database-backup-actions .btn-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 @media (max-width: 700px) {
   .document-settings {
     width: 100%;
+  }
+
+  .database-backup-actions .btn-submit {
+    flex: 1 1 100%;
   }
 }
