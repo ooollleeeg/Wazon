@@ -124,6 +124,20 @@ function TZICheckTab() {
     }
   };
 
+  const refreshAfterMutation = () => {
+    const hasValidPeriod = Boolean(
+      dateFrom &&
+        dateTo &&
+        validateDate(dateFrom) &&
+        validateDate(dateTo) &&
+        dateFrom <= dateTo,
+    );
+
+    return handleGenerateReport(
+      viewMode === 'report' && hasValidPeriod ? 'report' : 'all',
+    );
+  };
+
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
     const parts = dateStr.split('-');
@@ -213,7 +227,7 @@ function TZICheckTab() {
       setSuccessMessage('Запис успішно видалено');
       setShowSuccessModal(true);
 
-      await handleGenerateReport(viewMode);
+      await refreshAfterMutation();
     } catch (err) {
       console.error('Помилка при видаленні:', err);
       setError('Помилка при видаленні запису.');
@@ -260,7 +274,7 @@ function TZICheckTab() {
       );
       setShowSuccessModal(true);
 
-      await handleGenerateReport(viewMode);
+      await refreshAfterMutation();
     } catch (err) {
       console.error('Помилка:', err);
       setError((err as Error).message || 'Помилка при збереженні запису.');

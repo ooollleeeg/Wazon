@@ -483,10 +483,10 @@ function ExpirationMonitoringTab() {
             <thead>
               <tr>
                 <th>Статус</th>
-                <th>Проведений захід</th>
+                <th>Захід ТЗІ</th>
                 <th>Об'єкт</th>
                 <th>Тип об'єкта</th>
-                <th>Дійсне до</th>
+                <th>Термін дії</th>
                 <th>Залишилось</th>
                 <th>Картка об'єкта</th>
               </tr>
