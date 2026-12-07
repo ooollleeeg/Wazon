@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useDocumentSettings } from '../../context/DocumentSettingsContext';
 import { DocumentSettings } from '../../utils/documentSettings';
+import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import './styles/DocumentSettingsTab.css';
 
 export default function DocumentSettingsTab() {
@@ -14,6 +15,7 @@ export default function DocumentSettingsTab() {
   const [databaseError, setDatabaseError] = useState('');
   const [databaseMessage, setDatabaseMessage] = useState('');
   const [isDatabaseBusy, setIsDatabaseBusy] = useState(false);
+  const [showRestoreConfirmation, setShowRestoreConfirmation] = useState(false);
 
   useEffect(() => setFormData(settings), [settings]);
 
@@ -113,10 +115,6 @@ export default function DocumentSettingsTab() {
 
   const restoreBackup = async () => {
     if (!backupFile || verifiedBackup !== backupFile) return;
-    const confirmed = window.confirm(
-      'Відновлення замінить поточні дані даними з вибраної копії. Перед заміною буде створена захисна копія поточної бази. Продовжити?',
-    );
-    if (!confirmed) return;
 
     setDatabaseError('');
     setDatabaseMessage('');
@@ -143,7 +141,8 @@ export default function DocumentSettingsTab() {
   };
 
   return (
-    <section className='generic-form document-settings'>
+    <div className='document-settings-layout'>
+      <section className='generic-form document-settings'>
       <div className='form-header'>
         <h2 className='form-title'>
           ⚙️ Значення за замовчуванням для документів
@@ -283,9 +282,10 @@ export default function DocumentSettingsTab() {
           </button>
         </div>
       </form>
+      </section>
 
       <section
-        className='database-backup-section'
+        className='generic-form document-settings database-backup-section'
         aria-labelledby='database-backup-title'
       >
         <div className='form-header'>
@@ -293,24 +293,44 @@ export default function DocumentSettingsTab() {
             Резервування та відновлення бази даних
           </h2>
         </div>
-        <p className='document-settings-description'>
-          Резервна копія завантажується як файл SQLite. Перед відновленням
-          перевірте її цілісність. Поточна база автоматично копіюється перед
-          заміною.
-        </p>
+        <div className='form-section'>
+          <p className='document-settings-description'>
+            Резервна копія завантажується як файл SQLite. Перед відновленням
+            перевірте її цілісність. Поточна база автоматично копіюється перед
+            заміною.
+          </p>
 
-        {databaseError && (
-          <div className='error-message document-settings-message' role='alert'>
-            {databaseError}
-          </div>
-        )}
-        {databaseMessage && (
-          <div className='document-settings-message success' role='status'>
-            {databaseMessage}
-          </div>
-        )}
+          {databaseError && (
+            <div className='error-message document-settings-message' role='alert'>
+              {databaseError}
+            </div>
+          )}
+          {databaseMessage && (
+            <div className='document-settings-message success' role='status'>
+              {databaseMessage}
+            </div>
+          )}
 
-        <div className='database-backup-actions'>
+          <div className='form-group database-backup-file'>
+            <label htmlFor='database-backup-file'>
+              Файл резервної копії для перевірки або відновлення
+            </label>
+            <input
+              id='database-backup-file'
+              type='file'
+              accept='.sqlite,.sqlite3,.db,application/vnd.sqlite3'
+              disabled={isDatabaseBusy}
+              onChange={(event) => {
+                setBackupFile(event.target.files?.[0] || null);
+                setVerifiedBackup(null);
+                setDatabaseError('');
+                setDatabaseMessage('');
+              }}
+            />
+          </div>
+        </div>
+
+        <div className='form-actions document-settings-actions database-backup-actions'>
           <button
             className='btn-submit'
             type='button'
@@ -319,27 +339,6 @@ export default function DocumentSettingsTab() {
           >
             {isDatabaseBusy ? 'Виконується...' : 'Створити резервну копію'}
           </button>
-        </div>
-
-        <div className='form-group database-backup-file'>
-          <label htmlFor='database-backup-file'>
-            Файл резервної копії для перевірки або відновлення
-          </label>
-          <input
-            id='database-backup-file'
-            type='file'
-            accept='.sqlite,.sqlite3,.db,application/vnd.sqlite3'
-            disabled={isDatabaseBusy}
-            onChange={(event) => {
-              setBackupFile(event.target.files?.[0] || null);
-              setVerifiedBackup(null);
-              setDatabaseError('');
-              setDatabaseMessage('');
-            }}
-          />
-        </div>
-
-        <div className='database-backup-actions'>
           <button
             className='btn-submit'
             type='button'
@@ -351,7 +350,7 @@ export default function DocumentSettingsTab() {
           <button
             className='btn-submit database-restore-button'
             type='button'
-            onClick={restoreBackup}
+            onClick={() => setShowRestoreConfirmation(true)}
             disabled={
               isDatabaseBusy ||
               !backupFile ||
@@ -362,6 +361,21 @@ export default function DocumentSettingsTab() {
           </button>
         </div>
       </section>
-    </section>
+      {showRestoreConfirmation && (
+        <DeleteConfirmModal
+          fullName='резервної копії'
+          title='Підтвердити відновлення'
+          message='Поточні дані буде замінено даними з вибраної резервної копії.'
+          subtext='Перед заміною застосунок створить захисну копію поточної бази.'
+          confirmLabel='Відновити базу'
+          cancelLabel='Скасувати'
+          onCancel={() => setShowRestoreConfirmation(false)}
+          onConfirm={() => {
+            setShowRestoreConfirmation(false);
+            void restoreBackup();
+          }}
+        />
+      )}
+    </div>
   );
 }

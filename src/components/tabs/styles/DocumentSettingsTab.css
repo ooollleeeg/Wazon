@@ -8,6 +8,12 @@
   background: #fee;
 }
 
+.document-settings-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
 .document-settings {
   width: calc(100% - 2rem);
   max-width: 800px;
@@ -21,7 +27,7 @@
 
 .document-settings-description {
   margin: 0 0 1.5rem;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 2rem;
   border-left: 4px solid var(--primary-color);
   border-radius: 0 8px 8px 0;
   color: var(--neutral-700);
@@ -64,17 +70,7 @@
 }
 
 .database-backup-section {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--neutral-200);
-}
-
-.database-backup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  margin: 0 auto;
 }
 
 .database-backup-file {
@@ -99,7 +95,4 @@
     width: 100%;
   }
 
-  .database-backup-actions .btn-submit {
-    flex: 1 1 100%;
-  }
 }
