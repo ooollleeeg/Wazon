@@ -3,13 +3,18 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/index.js",
     "start": "concurrently \"npm run dev\" \"npm run server\"",
-    "test": "node --test --test-concurrency=1 server/utils/ktzi.test.js server/database.migration.test.js server/databaseBackup.test.js src/utils/reportExport.test.js src/components/tabs/ProtectionMeansModal.test.js && node server/documentSettings.test.js"
+    "desktop:build": "vite build --outDir .desktop-build --emptyOutDir",
+    "desktop": "npm run desktop:build && electron .",
+    "desktop:win:installer": "npm run desktop:build && electron-builder --win nsis --x64",
+    "desktop:win:portable": "npm run desktop:build && electron-builder --win zip --x64 --config.extraMetadata.vazonPortable=true",
+    "test": "node --test --test-concurrency=1 electron/database-location.test.js server/utils/ktzi.test.js server/database.migration.test.js server/databaseBackup.test.js src/utils/reportExport.test.js src/components/tabs/ProtectionMeansModal.test.js && node server/documentSettings.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -24,8 +29,37 @@
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.0.0",
     "concurrently": "^8.2.2",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "fflate": "^0.8.3",
     "read-excel-file": "^9.3.20",
     "vite": "^4.3.9"
+  },
+  "build": {
+    "appId": "ua.vazon.app",
+    "productName": "Vazon",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      { "from": ".desktop-build", "to": "dist" },
+      "server/**/*",
+      "!server/**/*.test.js",
+      "electron/**/*",
+      "!electron/**/*.test.js",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

@@ -9,13 +9,25 @@ export const dbPath =
   process.env.VAZON_DB_PATH || path.join(__dirname, '../data/vazon.db');
 
 // ✅ ЕКСПОРТУЙТЕ db
-export const db = new sqlite3.Database(dbPath, (err) => {
+let resolveConnection;
+let rejectConnection;
+export const databaseReady = new Promise((resolve, reject) => {
+  resolveConnection = resolve;
+  rejectConnection = reject;
+});
+databaseReady.catch(() => {});
+
+const openMode = sqlite3.OPEN_READWRITE |
+  (process.env.VAZON_DB_EXISTING_ONLY === '1' ? 0 : sqlite3.OPEN_CREATE);
+export const db = new sqlite3.Database(dbPath, openMode, (err) => {
   if (err) {
     console.error('❌ Database connection error:', err.message);
-  } else {
-    console.log('✅ Database connected at:', dbPath);
-    initializeDatabase();
+    rejectConnection(err);
+    return;
   }
+  console.log('✅ Database connected at:', dbPath);
+  initializeDatabase();
+  resolveConnection();
 });
 
 function initializeDatabase() {
