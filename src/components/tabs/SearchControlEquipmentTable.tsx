@@ -6,15 +6,18 @@ import {
   getEquipmentVerificationStatus,
   getLatestVerificationsPerPart,
 } from '../../utils/verificationStatusUtils';
+import { highlightText } from '../../utils/searchUtils';
 import { EquipmentItem } from '../../types/equipment';
 
 interface SearchControlEquipmentTableProps {
   equipment: EquipmentItem[];
+  searchTerm?: string;
   onViewDetails: (item: EquipmentItem) => Promise<void>;
 }
 
 const SearchControlEquipmentTable = ({
   equipment,
+  searchTerm = '',
   onViewDetails,
 }: SearchControlEquipmentTableProps) => {
   return (
@@ -59,11 +62,21 @@ const SearchControlEquipmentTable = ({
                   </span>
                 </td>
                 <td className='name-cell'>
-                  <div className='name'>{item.name}</div>
-                  {item.notes && <small className='notes'>{item.notes}</small>}
+                  <div className='name'>
+                    {highlightText(item.name, searchTerm)}
+                  </div>
+                  {item.notes && (
+                    <small className='notes'>
+                      {highlightText(item.notes, searchTerm)}
+                    </small>
+                  )}
                 </td>
-                <td className='serial-number'>{item.serialNumber || '—'}</td>
-                <td className='release-year'>{item.releaseYear || '—'}</td>
+                <td className='serial-number'>
+                  {highlightText(item.serialNumber || '—', searchTerm)}
+                </td>
+                <td className='release-year'>
+                  {highlightText(String(item.releaseYear || '—'), searchTerm)}
+                </td>
                 <td className='condition'>
                   <span
                     className={`condition-badge ${item.technicalCondition.toLowerCase()}`}

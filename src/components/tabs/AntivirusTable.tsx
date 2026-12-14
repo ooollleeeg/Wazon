@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { AntivirusItem, AntivirusGroup } from '../../types/antivirus';
 import ExcelExportButton from '../common/ExcelExportButton';
+import { highlightText } from '../../utils/searchUtils';
 import './styles/AntivirusTable.css';
 
 interface AntivirusTableProps {
   items: AntivirusItem[];
+  searchTerm?: string;
   onEditAntivirus: (antivirusName: string) => void;
 }
 
@@ -42,7 +44,11 @@ export const groupAntivirusItems = (items: AntivirusItem[]): AntivirusGroup[] =>
   );
 };
 
-const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
+const AntivirusTable = ({
+  items,
+  searchTerm = '',
+  onEditAntivirus,
+}: AntivirusTableProps) => {
   const groupedByAntivirus = useMemo(() => groupAntivirusItems(items), [items]);
 
   if (groupedByAntivirus.length === 0) {
@@ -87,7 +93,9 @@ const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
           {groupedByAntivirus.map((group) => (
             <tr key={group.name} className='antivirus-row'>
               <td className='antivirus-name'>
-                <div className='name-badge'>🦠 {group.name}</div>
+                <div className='name-badge'>
+                  🦠 {highlightText(group.name, searchTerm)}
+                </div>
               </td>
               <td className='count-cell'>
                 <span className='count-badge'>{group.count}</span>
@@ -142,7 +150,7 @@ const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
         />
         {groupedByAntivirus.map((group) => (
           <div key={`details-${group.name}`} className='antivirus-detail-card'>
-            <h3>🦠 {group.name}</h3>
+            <h3>🦠 {highlightText(group.name, searchTerm)}</h3>
             <div className='object-list'>
               <table className='object-table'>
                 <thead>
@@ -163,10 +171,12 @@ const AntivirusTable = ({ items, onEditAntivirus }: AntivirusTableProps) => {
                           ? '🖥️ АС'
                           : '🌐 ІКС'}
                       </td>
-                      <td className='system-name'>{item.systemName}</td>
+                      <td className='system-name'>
+                        {highlightText(item.systemName, searchTerm)}
+                      </td>
                       <td className='system-class'>{item.systemClass}</td>
                       <td className='subdivision-name'>
-                        {item.subdivisionName}
+                        {highlightText(item.subdivisionName, searchTerm)}
                       </td>
                       <td className='subdivision-type'>
                         <span className='type-badge'>

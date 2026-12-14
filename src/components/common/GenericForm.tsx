@@ -36,6 +36,11 @@ export interface FormField {
     values: string[];
   };
   helperText?: string; // Допоміжний текст під полем
+  autoFill?: {
+    endpoint: string;
+    matchField: string;
+    fields: string[];
+  };
   calculateFrom?: {
     field: string;
     years?: number;
@@ -116,6 +121,22 @@ export default function GenericForm({
 
   // Refs для прокрутки к новому элементу
   const nestedItemRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const autoFillMatches = useRef<Record<string, string>>({});
+  const [autoFillRecords, setAutoFillRecords] = useState<
+    Record<string, Record<string, unknown>[]>
+  >({});
+  const [autoFillErrors, setAutoFillErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const autoFillEndpointKey = JSON.stringify([
+    ...new Set(
+      config.sections.flatMap((section) =>
+        section.fields
+          .map((field) => field.autoFill?.endpoint)
+          .filter((endpoint): endpoint is string => Boolean(endpoint)),
+      ),
+    ),
+  ]);
 
   // Инициализируем данные формы
   const [formData, setFormData] = useState<any>(() => {
@@ -140,6 +161,57 @@ export default function GenericForm({
 
     return emptyForm;
   });
+
+  useEffect(() => {
+    const endpoints = JSON.parse(autoFillEndpointKey) as string[];
+    let cancelled = false;
+
+    endpoints.forEach(async (endpoint) => {
+      try {
+        const response = await fetch(endpoint);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const records = Array.isArray(data) ? data : data?.items;
+        if (
+          !Array.isArray(records) ||
+          !records.every((record) => record && typeof record === 'object')
+        ) {
+          throw new Error('Некоректний формат даних');
+        }
+
+        if (!cancelled) {
+          setAutoFillRecords((previous) => ({
+            ...previous,
+            [endpoint]: records,
+          }));
+          setAutoFillErrors((previous) => {
+            const next = { ...previous };
+            delete next[endpoint];
+            return next;
+          });
+        }
+      } catch (err) {
+        console.error(
+          `Помилка завантаження даних автозаповнення (${endpoint}):`,
+          err,
+        );
+        if (!cancelled) {
+          setAutoFillErrors((previous) => ({
+            ...previous,
+            [endpoint]:
+              err instanceof Error ? err.message : 'Невідома помилка',
+          }));
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [autoFillEndpointKey]);
 
   const linkedState = deriveLinkedFields?.(formData) ?? null;
   const linkedPatchKey = linkedState ? JSON.stringify(linkedState.patch) : '';
@@ -248,6 +320,50 @@ export default function GenericForm({
           if (calculatedDate) updated[targetFieldName] = calculatedDate;
         } catch (err) {
           console.error('Error calculating date:', err);
+        }
+      }
+
+      const autoFill = config.sections
+        .flatMap((section) => section.fields)
+        .find((field) => field.name === name)?.autoFill;
+      if (autoFill && typeof value === 'string') {
+        const normalizedValue = value.trim().toLocaleLowerCase('uk-UA');
+        const candidates = normalizedValue
+          ? (autoFillRecords[autoFill.endpoint] || []).filter((record) =>
+              String(record[autoFill.matchField] || '')
+                .trim()
+                .toLocaleLowerCase('uk-UA')
+                .startsWith(normalizedValue),
+            )
+          : [];
+        const exactMatch = candidates.find(
+          (record) =>
+            String(record[autoFill.matchField] || '')
+              .trim()
+              .toLocaleLowerCase('uk-UA') === normalizedValue,
+        );
+        const matchingNames = new Set(
+          candidates.map((record) =>
+            String(record[autoFill.matchField] || '')
+              .trim()
+              .toLocaleLowerCase('uk-UA'),
+          ),
+        );
+        const match =
+          exactMatch || (matchingNames.size === 1 ? candidates[0] : undefined);
+
+        if (match) {
+          const matchedName = String(match[autoFill.matchField] || '').trim();
+          const matchKey = matchedName.toLocaleLowerCase('uk-UA');
+          if (autoFillMatches.current[name] !== matchKey) {
+            updated[name] = matchedName;
+            autoFill.fields.forEach((fieldName) => {
+              updated[fieldName] = match[fieldName] ?? '';
+            });
+            autoFillMatches.current[name] = matchKey;
+          }
+        } else {
+          delete autoFillMatches.current[name];
         }
       }
 
@@ -415,6 +531,7 @@ export default function GenericForm({
       ? { ...sourceField, readOnly: true }
       : sourceField;
     const fieldClass = field.fullWidth ? 'full-width' : '';
+    const autoFillConfig = field.autoFill;
 
     if (field.type === 'checkbox') {
       // ✅ КНОПКА ДЛЯ ПАУЗИ ОБРОБКИ ЗАМІСТЬ ЧЕКБОКСА
@@ -528,7 +645,32 @@ export default function GenericForm({
           placeholder={field.placeholder}
           min={field.min}
           max={field.max}
+          list={autoFillConfig ? `auto-fill-${field.name}` : undefined}
         />
+        {autoFillConfig && (
+          <>
+            <datalist id={`auto-fill-${field.name}`}>
+              {[
+                ...new Set(
+                  (autoFillRecords[autoFillConfig.endpoint] || []).map(
+                    (record) =>
+                      String(record[autoFillConfig.matchField] || '').trim(),
+                  ),
+                ),
+              ]
+                .filter(Boolean)
+                .map((name) => (
+                  <option key={name} value={name} />
+                ))}
+            </datalist>
+            {autoFillErrors[autoFillConfig.endpoint] && (
+              <small className='helper-text' role='alert'>
+                Не вдалося завантажити дані для автозаповнення:{' '}
+                {autoFillErrors[autoFillConfig.endpoint]}
+              </small>
+            )}
+          </>
+        )}
         {field.helperText && (
           <small className='helper-text'>{field.helperText}</small>
         )}

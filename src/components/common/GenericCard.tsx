@@ -349,8 +349,12 @@ export default function GenericCard({
         {/* HEADER */}
         <div className={`card-header ${isSuspended ? 'suspended' : ''}`}>
           <div className='card-title'>
-            <h3>{title}</h3>
-            {subtitle && <p className='subtitle'>{subtitle}</p>}
+            <h3>{highlightText(String(title ?? ''), searchTerm)}</h3>
+            {subtitle && (
+              <p className='subtitle'>
+                {highlightText(String(subtitle), searchTerm)}
+              </p>
+            )}
             {isSuspended && (
               <p className='suspension-notice'>
                 ⏸️ обробка інформації тимчасово призупинена

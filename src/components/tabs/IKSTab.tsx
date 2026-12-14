@@ -134,6 +134,11 @@ const iksFormConfig: FormConfig = {
           label: 'Назва антивірусного ПЗ',
           type: 'text',
           placeholder: 'Наприклад: Zillya Antivirus для бізнесу',
+          autoFill: {
+            endpoint: '/api/antivirus',
+            matchField: 'antivirus',
+            fields: ['antivirusOpinionNumber', 'antivirusOpinionDate'],
+          },
         },
         {
           name: 'antivirusOpinionNumber',

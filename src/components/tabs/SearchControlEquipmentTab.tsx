@@ -303,6 +303,7 @@ const SearchControlEquipmentTab = () => {
             />
             <SearchControlEquipmentTable
               equipment={equipment}
+              searchTerm={filters.search}
               onViewDetails={handleViewDetails}
             />
           </>

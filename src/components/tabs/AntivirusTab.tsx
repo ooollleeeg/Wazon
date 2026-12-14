@@ -147,6 +147,7 @@ const AntivirusTab = () => {
       {!loading && (
         <AntivirusTable
           items={filteredItems}
+          searchTerm={filters.search}
           onEditAntivirus={handleEditAntivirus}
         />
       )}

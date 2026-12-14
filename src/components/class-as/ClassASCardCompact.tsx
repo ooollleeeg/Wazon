@@ -1,3 +1,4 @@
+import { highlightText } from '../../utils/searchUtils';
 import './styles/ClassASCardCompact.css';
 
 interface ClassASCardCompactProps {
@@ -8,6 +9,7 @@ interface ClassASCardCompactProps {
   subdivisionName?: string;
   objectType?: string;
   isProcessingSuspended?: boolean;
+  searchTerm?: string;
   onClick: () => void;
 }
 
@@ -18,6 +20,7 @@ export default function ClassASCardCompact({
   subdivisionName,
   objectType,
   isProcessingSuspended = false,
+  searchTerm = '',
   onClick,
 }: ClassASCardCompactProps) {
   return (
@@ -27,15 +30,23 @@ export default function ClassASCardCompact({
     >
       <div className='class-as-compact-avatar'>🖥️</div>
       <div className='class-as-compact-content'>
-        <h4 className='class-as-compact-name'>{systemName}</h4>
-        <p className='class-as-compact-class'>{systemClass}</p>
+        <h4 className='class-as-compact-name'>
+          {highlightText(systemName, searchTerm)}
+        </h4>
+        <p className='class-as-compact-class'>
+          {highlightText(systemClass, searchTerm)}
+        </p>
         {objectType && (
-          <p className='class-as-compact-object-type'>{objectType}</p>
+          <p className='class-as-compact-object-type'>
+            {highlightText(objectType, searchTerm)}
+          </p>
         )}
-        <p className='class-as-compact-address'>{address}</p>
+        <p className='class-as-compact-address'>
+          {highlightText(address, searchTerm)}
+        </p>
         {subdivisionName && (
           <span className='class-as-compact-subdivision'>
-            {subdivisionName}
+            {highlightText(subdivisionName, searchTerm)}
           </span>
         )}
       </div>
