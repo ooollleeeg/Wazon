@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 // @ts-ignore
 import '../../styles/ExpirationMonitoring.css';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 interface ExpirationDocument {
   id: string | number;
@@ -478,7 +479,9 @@ function ExpirationMonitoringTab() {
 
       {/* Documents Table */}
       <div className='monitoring-table-container'>
-        {sortedDocs.length > 0 ? (
+        {loading ? (
+          <LoadingSpinner label='Завантаження записів моніторингу...' />
+        ) : sortedDocs.length > 0 ? (
           <table className='monitoring-table'>
             <thead>
               <tr>
