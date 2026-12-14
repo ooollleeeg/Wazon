@@ -11,6 +11,7 @@ export interface ListConfig {
   emptyMessage: string; // 'Немає даних'
   noResultsMessage: string; // 'Результатів не знайдено'
   compactThreshold?: number; // Show compact view when items >= this number (default: 1)
+  compactLayout?: 'auto' | 'three-columns';
 }
 
 interface GenericListProps {
@@ -218,7 +219,13 @@ export default function GenericList({
                 return (
                   <div className='ktzi-group compact-ktzi-group' key={group.key}>
                     {renderGroupHeader(group.label)}
-                    <div className='compact-cards-grid'>
+                    <div
+                      className={`compact-cards-grid ${
+                        config.compactLayout === 'three-columns'
+                          ? 'compact-cards-grid--three-columns'
+                          : ''
+                      }`}
+                    >
                       {visibleItems.map((item) => (
                         <config.CompactCardComponent
                           key={item.id}

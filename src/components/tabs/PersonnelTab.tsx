@@ -294,6 +294,7 @@ const personnelListConfig: ListConfig = {
       return positionB.length - positionA.length;
     });
   },
+  compactLayout: 'three-columns',
   CardComponent: (props) => (
     <GenericCard config={personnelCardConfig} data={props} {...props} />
   ),

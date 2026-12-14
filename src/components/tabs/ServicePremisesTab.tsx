@@ -651,6 +651,7 @@ const servicePremisesCardConfig: CardConfig = {
 const servicePremisesListConfig: ListConfig = {
   searchFields: ['subdivisionName', 'premisesNumber', 'serviceName', 'address'],
   compactThreshold: 2,
+  compactLayout: 'three-columns',
   CardComponent: (props) => (
     <GenericCard
       config={servicePremisesCardConfig}

@@ -603,6 +603,7 @@ const krtCardConfig: CardConfig = {
 const krtListConfig: ListConfig = {
   searchFields: ['subdivisionName', 'premisesNumber', 'systemName', 'address'],
   compactThreshold: 2,
+  compactLayout: 'three-columns',
   CardComponent: (props) => (
     <GenericCard
       config={krtCardConfig}

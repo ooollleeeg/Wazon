@@ -1035,6 +1035,7 @@ const classASListConfig: ListConfig = {
     'premisesNumber',
   ],
   compactThreshold: 2,
+  compactLayout: 'three-columns',
   CardComponent: (props) => (
     <GenericCard
       config={classASCardConfig}

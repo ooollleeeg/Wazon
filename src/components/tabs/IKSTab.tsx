@@ -765,6 +765,7 @@ const iksCardConfig: CardConfig = {
 const iksListConfig: ListConfig = {
   searchFields: ['systemName', 'systemClass', 'accessMode'],
   compactThreshold: 2,
+  compactLayout: 'three-columns',
   CardComponent: (props) => (
     <GenericCard
       config={iksCardConfig}
