@@ -433,14 +433,17 @@ export const createObjectWithNested = (config, data) => {
  */
 export const updateObjectWithNested = (config, id, data) => {
   return new Promise(async (resolve, reject) => {
-    const nestedKeys = Object.keys(config.nestedTables || {});
+    const allNestedKeys = Object.keys(config.nestedTables || {});
+    const nestedKeys = allNestedKeys.filter((key) =>
+      Object.prototype.hasOwnProperty.call(data, key),
+    );
     const mainData = { ...data };
     const normalizedData = { ...data };
     const protectionMeanWarnings = [];
 
     // ✅ ВИДАЛІТЬ id і вложені ключі
     delete mainData.id;
-    nestedKeys.forEach((key) => delete mainData[key]);
+    allNestedKeys.forEach((key) => delete mainData[key]);
 
     const fields = Object.keys(mainData);
     const setClause = fields.map((f) => `${f} = ?`).join(', ');

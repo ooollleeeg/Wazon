@@ -1166,10 +1166,12 @@ router.patch('/objects/:type/:id', validateObjectType, async (req, res) => {
     }
 
     if (isKtziTable(req.objectConfig.table)) {
-      await syncKtziComplianceDocuments(
-        objectData.ktziId,
-        objectData.complianceDocuments,
-      );
+      if (Object.prototype.hasOwnProperty.call(req.body, 'complianceDocuments')) {
+        await syncKtziComplianceDocuments(
+          objectData.ktziId,
+          objectData.complianceDocuments,
+        );
+      }
       result = { ...result, ktziId: objectData.ktziId };
       await removeEmptyKtzi(currentObject?.ktziId);
     }

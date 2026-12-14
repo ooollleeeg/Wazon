@@ -421,8 +421,8 @@ export default function GenericForm({
       if (field.name === 'isProcessingSuspended') {
         const isSuspended = value ? true : false;
         const buttonLabel = isSuspended
-          ? 'Відновити обробку ІзОД'
-          : 'Призупинити обробку ІзОД';
+          ? 'Відновлення обробки ІзОД'
+          : 'Призупинення обробки ІзОД';
         const buttonClass = isSuspended ? 'suspended' : 'active';
 
         const handlePauseToggle = () => {

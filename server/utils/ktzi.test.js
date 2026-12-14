@@ -1075,6 +1075,7 @@ describe('Object saving', () => {
         systemClass: 'АС класу 1',
         systemName: 'АС до редагування',
         software: [{ name: 'ПЗ до редагування', version: '1' }],
+        orders: [{ orderType: 'Наказ', number: '42', date: '2025-01-01' }],
         complianceDocuments: [
           {
             documentType: 'Атестат відповідності',
@@ -1097,6 +1098,35 @@ describe('Object saving', () => {
         )?.expirationDate,
         '2099-01-01',
       );
+
+      let beforeToggle = await request(url);
+      for (const isProcessingSuspended of [1, 0]) {
+        await request(url, 'PATCH', { isProcessingSuspended });
+        const afterToggle = await request(url);
+        assert.equal(afterToggle.isProcessingSuspended, isProcessingSuspended);
+        assert.deepEqual(afterToggle.software, beforeToggle.software);
+        assert.deepEqual(afterToggle.orders, beforeToggle.orders);
+        assert.deepEqual(
+          afterToggle.complianceDocuments,
+          beforeToggle.complianceDocuments,
+        );
+        assert.equal(
+          (await request(monitoringUrl)).find(
+            (document) => document.ktziId === created.ktziId,
+          )?.expirationDate,
+          '2099-01-01',
+        );
+        if (isProcessingSuspended) {
+          await request(url, 'PATCH', {
+            software: [
+              ...afterToggle.software,
+              { name: 'ПЗ під час призупинення', version: '1' },
+            ],
+          });
+          beforeToggle = await request(url);
+          assert.equal(beforeToggle.software.length, 2);
+        }
+      }
 
       await request(url, 'PUT', {
         ...loaded,
@@ -1169,6 +1199,11 @@ describe('Object saving', () => {
       assert.equal(patched.systemName, 'АС після часткового редагування');
       assert.equal(patched.software.length, 2);
       assert.equal(patched.ktziInfo.id, loaded.ktziInfo.id);
+
+      await request(url, 'PATCH', { software: [] });
+      const clearedSoftware = await request(url);
+      assert.deepEqual(clearedSoftware.software, []);
+      assert.deepEqual(clearedSoftware.orders, patched.orders);
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }

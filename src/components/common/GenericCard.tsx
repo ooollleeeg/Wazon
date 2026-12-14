@@ -767,8 +767,8 @@ export default function GenericCard({
               onClick={() => handleSuspensionChange(!isSuspended)}
             >
               {isSuspended
-                ? 'Відновити обробку ІзОД'
-                : 'Призупинити обробку ІзОД'}
+                ? 'Відновлення обробки ІзОД'
+                : 'Призупинення обробки ІзОД'}
             </button>
           )}
           <button className='btn-delete-record' onClick={handleDeleteClick}>
