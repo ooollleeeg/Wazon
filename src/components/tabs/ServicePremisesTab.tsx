@@ -689,8 +689,10 @@ interface ServicePremisesFilterValues {
 
 export default function ServicePremisesTab({
   expandedItemId,
+  onExpandedItemChange,
 }: {
   expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
 }) {
   const [items, setItems] = useState<any[]>([]);
   const [filteredItems, setFilteredItems] = useState<any[]>([]);
@@ -785,6 +787,7 @@ export default function ServicePremisesTab({
       <GenericTab
         config={servicePremisesTabConfig}
         expandedItemId={expandedItemId}
+        onExpandedItemChange={onExpandedItemChange}
         onDataChanged={handleDataChanged}
         preFilteredItems={filteredItems}
       />

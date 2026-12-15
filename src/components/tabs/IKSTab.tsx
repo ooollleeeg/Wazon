@@ -800,8 +800,16 @@ const iksTabConfig: TabConfig = {
 // ===== COMPONENT =====
 export default function IKSTab({
   expandedItemId,
+  onExpandedItemChange,
 }: {
   expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
 }) {
-  return <GenericTab config={iksTabConfig} expandedItemId={expandedItemId} />;
+  return (
+    <GenericTab
+      config={iksTabConfig}
+      expandedItemId={expandedItemId}
+      onExpandedItemChange={onExpandedItemChange}
+    />
+  );
 }

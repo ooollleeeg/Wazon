@@ -30,7 +30,10 @@ interface Tab {
   id: string;
   label: string;
   icon: string | React.FC<{ size?: number; color?: string }>;
-  component: React.ComponentType<{ expandedItemId?: number | null }>;
+  component: React.ComponentType<{
+    expandedItemId?: number | null;
+    onExpandedItemChange?: (id: number | null) => void;
+  }>;
   color: string;
 }
 
@@ -170,6 +173,14 @@ const TABS: Tab[] = [
   },
 ];
 
+const TABS_WITH_PERSISTED_EXPANDED_CARDS = new Set([
+  'class-a',
+  'service-premises',
+  'krt',
+  'ktzi',
+  'iks',
+]);
+
 const renderIcon = (
   icon: string | React.FC<{ size?: number; color?: string }>,
   color?: string,
@@ -188,6 +199,9 @@ function AppContent() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [expandedItemId, setExpandedItemId] = useState<number | null>(null);
+  const [expandedItemIds, setExpandedItemIds] = useState<
+    Record<string, number | null>
+  >({});
 
   // Handle hash navigation
   useEffect(() => {
@@ -204,6 +218,9 @@ function AppContent() {
       if (tabIndex !== -1) {
         setCurrentTab(tabIndex);
         setExpandedItemId(itemId);
+        if (TABS_WITH_PERSISTED_EXPANDED_CARDS.has(tabId)) {
+          setExpandedItemIds((current) => ({ ...current, [tabId]: itemId }));
+        }
 
         // The list scrolls to the expanded card after it has rendered.
         // Keep the previous behavior for hash navigation without an item.
@@ -244,6 +261,8 @@ function AppContent() {
 
   const CurrentComponent = TABS[currentTab].component;
   const currentTabData = TABS[currentTab];
+  const persistsExpandedCard =
+    TABS_WITH_PERSISTED_EXPANDED_CARDS.has(currentTabData.id);
 
   return (
     <div className='app'>
@@ -328,7 +347,22 @@ function AppContent() {
             {currentTabData.label}
           </h2>
         </div>
-        <CurrentComponent expandedItemId={expandedItemId} />
+        <CurrentComponent
+          expandedItemId={
+            persistsExpandedCard
+              ? expandedItemIds[currentTabData.id] ?? null
+              : expandedItemId
+          }
+          onExpandedItemChange={
+            persistsExpandedCard
+              ? (id) =>
+                  setExpandedItemIds((current) => ({
+                    ...current,
+                    [currentTabData.id]: id,
+                  }))
+              : undefined
+          }
+        />
       </main>
 
       {showScrollTop && (

@@ -22,6 +22,7 @@ export interface TabConfig {
 interface GenericTabProps {
   config: TabConfig;
   expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
   onDataChanged?: () => void;
   preFilteredItems?: any[];
 }
@@ -29,6 +30,7 @@ interface GenericTabProps {
 export default function GenericTab({
   config,
   expandedItemId,
+  onExpandedItemChange,
   onDataChanged,
   preFilteredItems,
 }: GenericTabProps) {
@@ -280,6 +282,7 @@ export default function GenericTab({
         isLoading={isLoading}
         isSaving={isSaving}
         expandedItemId={expandedItemId}
+        onExpandedItemChange={onExpandedItemChange}
         onRefreshData={fetchItems}
       />
     </div>

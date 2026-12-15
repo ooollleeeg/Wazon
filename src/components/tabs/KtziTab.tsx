@@ -357,7 +357,13 @@ const sortDocumentVersions = (
     });
 };
 
-export default function KtziTab() {
+export default function KtziTab({
+  expandedItemId,
+  onExpandedItemChange,
+}: {
+  expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
+}) {
   const { settings } = useDocumentSettings();
   const [ktzis, setKtzis] = useState<Ktzi[]>([]);
   const [stock, setStock] = useState<StockMean[]>([]);
@@ -396,6 +402,19 @@ export default function KtziTab() {
   } | null>(null);
   const [meanToEdit, setMeanToEdit] = useState<InstalledProtectionMean | null>(null);
 
+  const updateExpandedId = (id: number | null) => {
+    setExpandedId(id);
+    onExpandedItemChange?.(id);
+  };
+
+  useEffect(() => {
+    if (expandedItemId !== undefined) {
+      setExpandedId((current) =>
+        current === expandedItemId ? current : expandedItemId,
+      );
+    }
+  }, [expandedItemId]);
+
   const load = useCallback(async () => {
     try {
       const [ktziResponse, stockResponse] = await Promise.all([
@@ -431,7 +450,7 @@ export default function KtziTab() {
       if (match) {
         const ktziId = Number(match[1]);
         setHighlightId(ktziId);
-        setExpandedId(ktziId);
+        updateExpandedId(ktziId);
         setSearchTerm('');
         setSelectedObjectTypes([]);
         setSelectedCategories([]);
@@ -597,7 +616,7 @@ export default function KtziTab() {
   ).sort((a, b) => a.localeCompare(b, 'uk'));
 
   const startEdit = (ktzi: Ktzi) => {
-    setExpandedId(ktzi.id);
+    updateExpandedId(ktzi.id);
     setEditingId(ktzi.id);
     setMainForm(
       Object.fromEntries(
@@ -1024,7 +1043,7 @@ export default function KtziTab() {
                   type='button'
                   className='btn-icon btn-close'
                   onClick={() => {
-                    setExpandedId(null);
+                    updateExpandedId(null);
                     setEditingId(null);
                   }}
                   title='Згорнути'
@@ -1515,7 +1534,7 @@ export default function KtziTab() {
             searchTerm={searchTerm}
             onClick={() => {
               setEditingId(null);
-              setExpandedId(ktzi.id);
+              updateExpandedId(ktzi.id);
             }}
           />
         ))}

@@ -1085,8 +1085,10 @@ interface ClassASFilterValues {
 
 export default function ClassASTab({
   expandedItemId,
+  onExpandedItemChange,
 }: {
   expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
 }) {
   const [systems, setSystems] = useState<any[]>([]);
   const [filteredSystems, setFilteredSystems] = useState<any[]>([]);
@@ -1199,6 +1201,7 @@ export default function ClassASTab({
       <GenericTab
         config={classASTabConfig}
         expandedItemId={expandedItemId}
+        onExpandedItemChange={onExpandedItemChange}
         onDataChanged={handleDataChanged}
         preFilteredItems={filteredSystems}
       />

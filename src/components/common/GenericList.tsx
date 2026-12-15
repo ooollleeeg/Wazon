@@ -23,6 +23,7 @@ interface GenericListProps {
   isLoading: boolean;
   isSaving?: boolean;
   expandedItemId?: number | null;
+  onExpandedItemChange?: (id: number | null) => void;
   onRefreshData?: () => Promise<void>; // Callback to refresh data
 }
 
@@ -41,6 +42,7 @@ export default function GenericList({
   isLoading,
   isSaving = false,
   expandedItemId,
+  onExpandedItemChange,
   onRefreshData,
 }: GenericListProps) {
   const [filteredItems, setFilteredItems] = useState<any[]>([]);
@@ -51,10 +53,17 @@ export default function GenericList({
 
   // Update expandedId when expandedItemId prop changes
   useEffect(() => {
-    if (expandedItemId) {
-      setExpandedId(expandedItemId);
+    if (expandedItemId !== undefined) {
+      setExpandedId((current) =>
+        current === expandedItemId ? current : expandedItemId,
+      );
     }
   }, [expandedItemId]);
+
+  const updateExpandedId = (id: number | null) => {
+    setExpandedId(id);
+    onExpandedItemChange?.(id);
+  };
 
   useEffect(() => {
     if (
@@ -199,10 +208,10 @@ export default function GenericList({
                         onEdit={() => onEdit(item)}
                         onDelete={() => {
                           onDelete(item.id);
-                          setExpandedId(null);
+                          updateExpandedId(null);
                         }}
                         onRefreshData={onRefreshData}
-                        onClose={() => setExpandedId(null)}
+                        onClose={() => updateExpandedId(null)}
                         showCloseButton={true}
                       />
                     ))}
@@ -231,7 +240,7 @@ export default function GenericList({
                           key={item.id}
                           {...item}
                           searchTerm={searchTerm}
-                          onClick={() => setExpandedId(item.id)}
+                          onClick={() => updateExpandedId(item.id)}
                         />
                       ))}
                     </div>
