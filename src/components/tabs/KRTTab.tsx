@@ -588,6 +588,7 @@ const krtCardConfig: CardConfig = {
       title: 'Накази',
       icon: '📑',
       itemTitle: 'orderType',
+      showAllByDefault: true,
       fields: [
         { label: 'Тип наказу', value: 'orderType' },
         { label: 'Номер', value: 'number' },
