@@ -479,9 +479,7 @@ function ExpirationMonitoringTab() {
 
       {/* Documents Table */}
       <div className='monitoring-table-container'>
-        {loading ? (
-          <LoadingSpinner label='Завантаження записів моніторингу...' />
-        ) : sortedDocs.length > 0 ? (
+        {loading ? null : sortedDocs.length > 0 ? (
           <table className='monitoring-table'>
             <thead>
               <tr>
@@ -546,6 +544,13 @@ function ExpirationMonitoringTab() {
           </div>
         )}
       </div>
+      {loading && (
+        <LoadingSpinner
+          size='medium'
+          fullScreen
+          label='Завантаження записів моніторингу...'
+        />
+      )}
     </div>
   );
 }

@@ -536,7 +536,8 @@ const iksFormConfig: FormConfig = {
     },
     {
       name: 'orders',
-      title: 'Наказ про введення в експлуатацію та інші розпорядчі документи',
+      title: 'Накази',
+      itemLabel: 'Наказ',
       icon: '📑',
       defaultItem: { orderType: '', number: '', date: '', publisher: '' },
       fields: [

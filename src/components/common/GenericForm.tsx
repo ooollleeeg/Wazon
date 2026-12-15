@@ -58,6 +58,7 @@ export interface FormSection {
 export interface NestedFieldConfig {
   name: string; // 'education', 'documents'
   title: string; // 'Освіта'
+  itemLabel?: string;
   icon?: string; // '📚'
   dateField?: string; // Field for sorting (newer first)
   hideAllByDefault?: boolean; // Hide all records by default in form view
@@ -818,13 +819,6 @@ export default function GenericForm({
                 {nestedConfig.icon} {nestedConfig.title}
                 {savedItems.length > 0 && ` (${savedItems.length})`}
               </h3>
-              <button
-                type='button'
-                className='btn-add'
-                onClick={() => addNestedItem(nestedConfig.name, nestedConfig)}
-              >
-                + Додати
-              </button>
             </div>
 
             {showToggleButton && (
@@ -858,7 +852,8 @@ export default function GenericForm({
                   >
                     <div className='nested-header'>
                       <span className='item-number'>
-                        {nestedConfig.title} {itemIdx + 1}
+                        {nestedConfig.itemLabel || nestedConfig.title}{' '}
+                        {itemIdx + 1}
                       </span>
                       {/* ✅ ХРЕСТИК ТІЛЬКИ ДЛЯ НОВИХ ЗАПИСІВ */}
                       {item.__isNew && (
@@ -912,6 +907,13 @@ export default function GenericForm({
                 );
               })}
             </div>
+            <button
+              type='button'
+              className='btn-add nested-add-button'
+              onClick={() => addNestedItem(nestedConfig.name, nestedConfig)}
+            >
+              + Додати
+            </button>
           </section>
         );
       })}
