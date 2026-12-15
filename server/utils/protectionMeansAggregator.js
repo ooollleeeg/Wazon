@@ -1,5 +1,9 @@
 import { db } from '../database.js';
-import { checkProtectionMeanDuplicate } from './dbHelpers.js';
+import {
+  checkProtectionMeanDuplicate,
+  getKzzObjectFieldsFromProtectionMean,
+  validateKzzProtectionMean,
+} from './dbHelpers.js';
 
 /**
  * Агреговане отримання всіх засобів ТЗІ з усіх джерел
@@ -290,22 +294,46 @@ export function aggregateProtectionMeans(filters = {}, callback) {
   );
 }
 
+const validateInventoryMean = async (data, categoryId, excludeInventoryId) => {
+  if (categoryId === 8) {
+    return validateKzzProtectionMean(
+      { ...data, category: 'КЗЗ від НСД' },
+      null,
+      excludeInventoryId,
+    );
+  }
+
+  const result = await checkProtectionMeanDuplicate(
+    categoryId,
+    data.serialNumber,
+    excludeInventoryId,
+  );
+  if (result.isDuplicate && result.duplicateAt) {
+    const duplicateLocation =
+      result.duplicateAt.source === 'Inventory'
+        ? 'вже перебуває на складі'
+        : `вже встановлений на "${result.duplicateAt.objectName || "невідомому об'єкті"}"`;
+    const displayCategory = data.category || 'Засіб ТЗІ';
+    const displaySerial = data.serialNumber || '—';
+    throw Object.assign(
+      new Error(
+        `${displayCategory} "${data.name}" (S/N: ${displaySerial}) ${duplicateLocation}`,
+      ),
+      {
+        status: 400,
+        duplicateLocations: result.duplicateLocations,
+      },
+    );
+  }
+  return data;
+};
+
 /**
  * Створити новий запис засобу на складі
  * ЦЕНТРАЛІЗОВАНА ПЕРЕВІРКА ДУБЛІВ ЧЕРЕЗ dbHelpers.js
  */
 export function createInventoryItem(data, callback) {
-  const {
-    category,
-    name,
-    serialNumber,
-    invertarNumber,
-    releaseYear,
-    manufacturerExploitationTerm,
-    certificateInfo,
-    inStockDate,
-    notes,
-  } = data;
+  const { category } = data;
 
   // Get categoryId first
   const categoryId = getCategoryIdFromCategory(category);
@@ -315,23 +343,10 @@ export function createInventoryItem(data, callback) {
     return callback(err);
   }
 
-  // Централізована перевірка дублів: тільки categoryId + serialNumber
-  checkProtectionMeanDuplicate(categoryId, serialNumber)
-    .then((result) => {
-      if (result.isDuplicate && result.duplicateAt) {
-        const duplicateLocation =
-          result.duplicateAt.source === 'Inventory'
-            ? 'вже перебуває на складі'
-            : `вже встановлений на "${result.duplicateAt.objectName || "невідомому об'єкті"}"`;
-        const displayCategory = category || 'Засіб ТЗІ';
-        const displaySerial = serialNumber || '—';
-        const message = `${displayCategory} "${name}" (S/N: ${displaySerial}) ${duplicateLocation}`;
-        const duplicateError = new Error(message);
-        duplicateError.status = 400;
-        duplicateError.duplicateLocations = result.duplicateLocations;
-        return callback(duplicateError);
-      }
-
+  validateInventoryMean(data, categoryId)
+    .then((validatedData) => {
+      const savedData =
+        categoryId === 8 ? { ...data, ...validatedData } : data;
       // Якщо дублю немає - зберігаємо
       const sql = `
         INSERT INTO protection_means_inventory 
@@ -343,22 +358,22 @@ export function createInventoryItem(data, callback) {
         sql,
         [
           categoryId,
-          category,
-          name,
-          serialNumber,
-          invertarNumber,
-          releaseYear,
-          manufacturerExploitationTerm,
-          certificateInfo,
-          inStockDate,
-          notes,
+          savedData.category,
+          savedData.name,
+          savedData.serialNumber,
+          savedData.invertarNumber,
+          savedData.releaseYear,
+          savedData.manufacturerExploitationTerm,
+          savedData.certificateInfo,
+          savedData.inStockDate,
+          savedData.notes,
           'in_stock',
         ],
         function (err) {
           if (err) {
             callback(err);
           } else {
-            callback(null, { id: this.lastID, ...data });
+            callback(null, { id: this.lastID, ...savedData });
           }
         },
       );
@@ -374,18 +389,7 @@ export function createInventoryItem(data, callback) {
  * ЦЕНТРАЛІЗОВАНА ПЕРЕВІРКА ДУБЛІВ ЧЕРЕЗ dbHelpers.js
  */
 export function updateInventoryItem(id, data, callback) {
-  const {
-    category,
-    name,
-    serialNumber,
-    invertarNumber,
-    releaseYear,
-    manufacturerExploitationTerm,
-    certificateInfo,
-    inStockDate,
-    notes,
-    status,
-  } = data;
+  const { category, status } = data;
 
   // Get categoryId first
   const categoryId = getCategoryIdFromCategory(category);
@@ -395,24 +399,10 @@ export function updateInventoryItem(id, data, callback) {
     return callback(err);
   }
 
-  // Централізована перевірка дублів: тільки categoryId + serialNumber
-  checkProtectionMeanDuplicate(categoryId, serialNumber, id)
-    .then((result) => {
-      // Дозволяємо дублікат, якщо це той самий запис (id)
-      if (result.isDuplicate && result.duplicateAt) {
-        const duplicateLocation =
-          result.duplicateAt.source === 'Inventory'
-            ? 'вже перебуває на складі'
-            : `вже встановлений на "${result.duplicateAt.objectName || "невідомому об'єкті"}"`;
-        const displayCategory = category || 'Засіб ТЗІ';
-        const displaySerial = serialNumber || '—';
-        const message = `${displayCategory} "${name}" (S/N: ${displaySerial}) ${duplicateLocation}`;
-        const duplicateError = new Error(message);
-        duplicateError.status = 400;
-        duplicateError.duplicateLocations = result.duplicateLocations;
-        return callback(duplicateError);
-      }
-
+  validateInventoryMean(data, categoryId, id)
+    .then((validatedData) => {
+      const savedData =
+        categoryId === 8 ? { ...data, ...validatedData } : data;
       // Якщо дублю немає - оновлюємо
       const sql = `
         UPDATE protection_means_inventory
@@ -424,15 +414,15 @@ export function updateInventoryItem(id, data, callback) {
         sql,
         [
           categoryId,
-          category,
-          name,
-          serialNumber,
-          invertarNumber,
-          releaseYear,
-          manufacturerExploitationTerm,
-          certificateInfo,
-          inStockDate,
-          notes,
+          savedData.category,
+          savedData.name,
+          savedData.serialNumber,
+          savedData.invertarNumber,
+          savedData.releaseYear,
+          savedData.manufacturerExploitationTerm,
+          savedData.certificateInfo,
+          savedData.inStockDate,
+          savedData.notes,
           status,
           id,
         ],
@@ -440,7 +430,7 @@ export function updateInventoryItem(id, data, callback) {
           if (err) {
             callback(err);
           } else {
-            callback(null, { id, ...data });
+            callback(null, { id, ...savedData });
           }
         },
       );
@@ -597,6 +587,14 @@ export async function updateInstalledProtectionMean(type, id, data) {
     throw invalid('Цю категорію не можна встановити на цьому об’єкті');
   }
 
+  const normalizedKzz =
+    type === 'KTZI'
+      ? null
+      : await validateKzzProtectionMean(data, {
+          objectType: type,
+          objectId: id,
+        });
+
   if (type === 'KTZI' && categoryId) {
     const duplicate = await checkProtectionMeanDuplicate(
       categoryId, data.serialNumber, null, id,
@@ -614,13 +612,14 @@ export async function updateInstalledProtectionMean(type, id, data) {
        invertarNumber = ?, releaseYear = ?, manufacturerExploitationTerm = ?,
        certificateInfo = ?, notes = ? WHERE id = ?`
     : `UPDATE ${table} SET kzzName = ?, kzzSerial = ?, kzzExpertOpinionDate = ?,
-       kzzManufacturerExploitationTerm = ?, kzzExpertOpinionNumber = ?, kzzNotes = ?
+       kzzManufacturerExploitationTerm = ?, kzzExpertOpinionNumber = ?, kzzCategoryId = 8, kzzNotes = ?
        WHERE id = ? AND kzzName IS NOT NULL AND kzzName != ''`;
   const values = type === 'KTZI'
     ? [categoryId, data.category, data.name, data.serialNumber, data.invertarNumber,
        data.releaseYear, data.manufacturerExploitationTerm, data.certificateInfo, data.notes, id]
-    : [data.name, data.serialNumber, data.releaseYear, data.manufacturerExploitationTerm,
-       data.certificateInfo, data.notes, id];
+    : [normalizedKzz.name, normalizedKzz.serialNumber, normalizedKzz.releaseYear,
+       normalizedKzz.manufacturerExploitationTerm, normalizedKzz.certificateInfo,
+       normalizedKzz.notes, id];
   await new Promise((resolve, reject) => {
     db.run(sql, values, function (error) {
       if (error) reject(error);
@@ -676,50 +675,54 @@ export function installProtectionMean(data, callback) {
           return callback(error);
         }
 
-        let checkQuery;
-        if (objectType === 'AS') {
-          checkQuery = 'SELECT kzzName FROM class_a_systems WHERE id = ?';
-        } else if (objectType === 'IKS') {
-          checkQuery = 'SELECT kzzName FROM iks WHERE id = ?';
-        }
+        validateKzzProtectionMean(
+          { ...mean, category: meanCategory },
+          null,
+          meanId,
+        )
+          .then((normalizedMean) => {
+            Object.assign(mean, normalizedMean);
+            const table =
+              objectType === 'AS' ? 'class_a_systems' : 'iks';
+            db.get(
+              `SELECT kzzName FROM ${table} WHERE id = ?`,
+              [objectId],
+              (err, existingObj) => {
+                if (err) {
+                  return callback(
+                    new Error(
+                      `Помилка при перевірці наявності КЗЗ: ${err.message}`,
+                    ),
+                  );
+                }
+                if (!existingObj) {
+                  const error = new Error(
+                    "Об'єкт для встановлення КЗЗ не знайдено",
+                  );
+                  error.status = 404;
+                  return callback(error);
+                }
 
-        if (checkQuery) {
-          db.get(checkQuery, [objectId], (err, existingObj) => {
-            if (err) {
-              return callback(
-                new Error(
-                  `Помилка при перевірці наявності КЗЗ: ${err.message}`,
-                ),
-              );
-            }
-            if (!existingObj) {
-              const error = new Error("Об'єкт для встановлення КЗЗ не знайдено");
-              error.status = 404;
-              return callback(error);
-            }
+                if (
+                  existingObj.kzzName &&
+                  existingObj.kzzName.trim()
+                ) {
+                  return callback(
+                    Object.assign(
+                      new Error(
+                        "На цьому об'єкті вже встановлено Комплекс засобів захисту від несанкціонованого доступу. Може бути встановлено лише один КЗЗ від НСД на об'єкт.",
+                      ),
+                      { status: 409 },
+                    ),
+                  );
+                }
 
-            // Якщо вже встановлено КЗЗ від НСД, не дозволяємо встановлення нового
-            if (
-              existingObj &&
-              existingObj.kzzName &&
-              existingObj.kzzName.trim()
-            ) {
-              return callback(
-                new Error(
-                  "На цьому об'єкті вже встановлено Комплекс засобів захисту від несанкціонованого доступу. Може бути встановлено лише один КЗЗ від НСД на об'єкт.",
-                ),
-              );
-            }
-
-            // Якщо ОК, продовжуємо встановлення КЗЗ від НСД
-            proceedWithInstall();
-          });
-          return;
-        }
-      }
-
-      if (meanCategory === 'КЗЗ від НСД') {
-        proceedWithInstall();
+                proceedWithInstall();
+              },
+            );
+          })
+          .catch(callback);
+        return;
       } else if (objectType !== 'KTZI') {
         const error = new Error(
           'Звичайні засоби ТЗІ встановлюються лише на рівні КТЗІ',
@@ -755,6 +758,7 @@ export function installProtectionMean(data, callback) {
 
         // Перевірити чи це КЗЗ від НСД
         if (meanCategory === 'КЗЗ від НСД') {
+          const kzzFields = getKzzObjectFieldsFromProtectionMean(mean);
           // КЗЗ від НСД - оновлення kzzName поле на об'єкті
           switch (objectType) {
             case 'AS': // АС класу 1,2,3
@@ -765,13 +769,13 @@ export function installProtectionMean(data, callback) {
                 WHERE id = ?
               `;
               insertParams = [
-                mean.name,
-                mean.serialNumber || '',
-                mean.certificateInfo || '',
-                mean.releaseYear || '',
-                mean.manufacturerExploitationTerm || '',
-                mean.categoryId,
-                mean.notes || '',
+                kzzFields.kzzName,
+                kzzFields.kzzSerial,
+                kzzFields.kzzExpertOpinionNumber,
+                kzzFields.kzzExpertOpinionDate,
+                kzzFields.kzzManufacturerExploitationTerm,
+                kzzFields.kzzCategoryId,
+                kzzFields.kzzNotes,
                 objectId,
               ];
               break;
@@ -784,13 +788,13 @@ export function installProtectionMean(data, callback) {
                 WHERE id = ?
               `;
               insertParams = [
-                mean.name,
-                mean.serialNumber || '',
-                mean.certificateInfo || '',
-                mean.releaseYear || '',
-                mean.manufacturerExploitationTerm || '',
-                mean.categoryId,
-                mean.notes || '',
+                kzzFields.kzzName,
+                kzzFields.kzzSerial,
+                kzzFields.kzzExpertOpinionNumber,
+                kzzFields.kzzExpertOpinionDate,
+                kzzFields.kzzManufacturerExploitationTerm,
+                kzzFields.kzzCategoryId,
+                kzzFields.kzzNotes,
                 objectId,
               ];
               break;

@@ -11,7 +11,8 @@ import ClassASFilters from '../class-as/ClassASFilters';
 // ===== FORM CONFIG =====
 const classASFormConfig: FormConfig = {
   title: 'АС класу 1, 2, 3',
-  editTitle: (data) => `Редагування інформації про АС '${data.systemName || ''}'`,
+  editTitle: (data) =>
+    `Редагування інформації про АС '${data.systemName || ''}'`,
   sections: [
     {
       title: '🏢 Основна інформація',
@@ -104,9 +105,16 @@ const classASFormConfig: FormConfig = {
       fields: [
         {
           name: 'kzzName',
-          label: 'Назва КЗЗ',
+          label: 'Назва засобу',
           type: 'text',
           placeholder: 'Наприклад: Гриф версії 5',
+          requiredWhenAny: [
+            'kzzSerial',
+            'kzzExpertOpinionNumber',
+            'kzzExpertOpinionDate',
+            'kzzManufacturerExploitationTerm',
+            'kzzNotes',
+          ],
         },
         {
           name: 'kzzSerial',
@@ -129,6 +137,12 @@ const classASFormConfig: FormConfig = {
           name: 'kzzManufacturerExploitationTerm',
           label: 'Встановлений виробником термін експлуатації',
           type: 'date',
+        },
+        {
+          name: 'kzzNotes',
+          label: 'Примітки',
+          type: 'textarea',
+          fullWidth: true,
         },
       ],
     },
@@ -773,6 +787,7 @@ const classASCardConfig: CardConfig = {
           value: 'kzzManufacturerExploitationTerm',
           format: 'date',
         },
+        { label: 'Примітки', value: 'kzzNotes' },
       ],
     },
     {

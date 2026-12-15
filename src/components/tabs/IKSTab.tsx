@@ -98,9 +98,16 @@ const iksFormConfig: FormConfig = {
       fields: [
         {
           name: 'kzzName',
-          label: 'Назва КЗЗ',
+          label: 'Назва засобу',
           type: 'text',
           placeholder: 'Наприклад: Гриф версії 5',
+          requiredWhenAny: [
+            'kzzSerial',
+            'kzzExpertOpinionNumber',
+            'kzzExpertOpinionDate',
+            'kzzManufacturerExploitationTerm',
+            'kzzNotes',
+          ],
         },
         {
           name: 'kzzSerial',
@@ -123,6 +130,12 @@ const iksFormConfig: FormConfig = {
           name: 'kzzManufacturerExploitationTerm',
           label: 'Встановлений виробником термін експлуатації',
           type: 'date',
+        },
+        {
+          name: 'kzzNotes',
+          label: 'Примітки',
+          type: 'textarea',
+          fullWidth: true,
         },
       ],
     },
@@ -611,6 +624,7 @@ const iksCardConfig: CardConfig = {
           value: 'kzzManufacturerExploitationTerm',
           format: 'date',
         },
+        { label: 'Примітки', value: 'kzzNotes' },
       ],
     },
     {

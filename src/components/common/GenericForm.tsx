@@ -21,6 +21,7 @@ export interface FormField {
     | 'select'
     | 'checkbox';
   required?: boolean;
+  requiredWhenAny?: string[];
   readOnly?: boolean;
   placeholder?: string;
   min?: string | number;
@@ -531,6 +532,13 @@ export default function GenericForm({
     )
       ? { ...sourceField, readOnly: true }
       : sourceField;
+    const isRequired =
+      field.required ||
+      Boolean(
+        field.requiredWhenAny?.some((name) =>
+          String(formData[name] || '').trim(),
+        ),
+      );
     const fieldClass = field.fullWidth ? 'full-width' : '';
     const autoFillConfig = field.autoFill;
 
@@ -583,7 +591,7 @@ export default function GenericForm({
               onChange={handleInputChange}
             />
             <span>{displayLabel}</span>
-            {field.required && <span className='required-mark'> *</span>}
+            {isRequired && <span className='required-mark'> *</span>}
           </label>
           {field.helperText && (
             <small className='helper-text'>{field.helperText}</small>
@@ -602,13 +610,13 @@ export default function GenericForm({
         >
           <label>
             {field.label}
-            {field.required && <span className='required-mark'> *</span>}
+            {isRequired && <span className='required-mark'> *</span>}
           </label>
           <select
             name={field.name}
             value={value || ''}
             onChange={handleInputChange}
-            required={field.required}
+            required={isRequired}
             disabled={field.readOnly}
           >
             <option value=''>Виберіть опцію</option>
@@ -625,6 +633,34 @@ export default function GenericForm({
       );
     }
 
+    if (field.type === 'textarea') {
+      return (
+        <div
+          key={field.name}
+          className={`form-group ${fieldClass} ${
+            field.readOnly ? 'form-group-read-only' : ''
+          }`}
+        >
+          <label>
+            {field.label}
+            {isRequired && <span className='required-mark'> *</span>}
+          </label>
+          <textarea
+            name={field.name}
+            value={value || ''}
+            onChange={handleInputChange}
+            required={isRequired}
+            disabled={field.readOnly}
+            placeholder={field.placeholder}
+            rows={3}
+          />
+          {field.helperText && (
+            <small className='helper-text'>{field.helperText}</small>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div
         key={field.name}
@@ -634,14 +670,14 @@ export default function GenericForm({
       >
         <label>
           {field.label}
-          {field.required && <span className='required-mark'> *</span>}
+          {isRequired && <span className='required-mark'> *</span>}
         </label>
         <input
           type={field.type}
           name={field.name}
           value={value || ''}
           onChange={handleInputChange}
-          required={field.required}
+          required={isRequired}
           disabled={field.readOnly}
           placeholder={field.placeholder}
           min={field.min}

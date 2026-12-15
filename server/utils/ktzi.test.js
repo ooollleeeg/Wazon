@@ -814,12 +814,203 @@ describe('KTZI protection means', () => {
 
       for (const [type, table] of [['AS', 'class_a_systems'], ['IKS', 'iks']]) {
         const objectId = await seedObject(table, { systemName: `Тест ${type}`, systemClass: 'Клас 1', kzzName: 'КЗЗ', kzzSerial: 'KZZ-1' });
-        const kzz = { ...body, category: 'КЗЗ від НСД', name: 'КЗЗ новий', notes: 'КЗЗ примітка' };
+        const kzz = { ...body, category: 'КЗЗ від НСД', name: 'КЗЗ новий', serialNumber: `KZZ-${type}`, notes: 'КЗЗ примітка' };
         assert.equal((await update(type, objectId, kzz)).status, 200);
         const object = await get(`SELECT systemName, kzzName, kzzNotes FROM ${table} WHERE id = ?`, [objectId]);
         assert.deepEqual(object, { systemName: `Тест ${type}`, kzzName: kzz.name, kzzNotes: kzz.notes });
         assert.equal((await update(type, objectId, body)).status, 400);
       }
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('uses the same KZZ duplicate rules for object forms and inventory', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/api', router);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+    const updateObject = (id, body) =>
+      fetch(`${baseUrl}/objects/class_a_systems/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    try {
+      const ktzi = await ensureKtzi({
+        address: 'Спільна перевірка КЗЗ',
+        premisesNumber: '902',
+        subdivisionName: 'Тест уніфікації КЗЗ',
+      });
+      const installedObjectId = await seedObject('class_a_systems', {
+        systemName: 'АС з наявною КЗЗ',
+        systemClass: 'АС класу 1',
+        subdivisionName: ktzi.subdivisionName,
+        premisesNumber: ktzi.premisesNumber,
+        address: ktzi.address,
+        ktziId: ktzi.id,
+        kzzName: 'КЗЗ-наявна',
+        kzzSerial: 'KZZ-SHARED-1',
+        kzzCategoryId: 8,
+      });
+
+      const duplicateCheck = await fetch(
+        `${baseUrl}/protection-means/check-duplicate`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            categoryId: 8,
+            serialNumber: 'KZZ-SHARED-1',
+          }),
+        },
+      );
+      const duplicateResult = await duplicateCheck.json();
+      assert.equal(duplicateResult.isDuplicate, true);
+      assert.ok(
+        duplicateResult.duplicateLocations.some(
+          (location) =>
+            location.objectType === 'AS' &&
+            location.objectId === installedObjectId,
+        ),
+      );
+
+      const duplicateInventoryId = await seedObject(
+        'protection_means_inventory',
+        {
+          categoryId: 8,
+          category: 'КЗЗ від НСД',
+          name: 'Повторний складський запис',
+          serialNumber: 'KZZ-SHARED-1',
+        },
+      );
+      const availableObjectId = await seedObject('class_a_systems', {
+        systemName: 'АС без КЗЗ для перевірки встановлення',
+      });
+      await assert.rejects(
+        install({
+          meanId: duplicateInventoryId,
+          objectId: availableObjectId,
+          objectType: 'AS',
+        }),
+        (error) => error.status === 409,
+      );
+      assert.ok(
+        await get(
+          'SELECT id FROM protection_means_inventory WHERE id = ?',
+          [duplicateInventoryId],
+        ),
+      );
+
+      const duplicateObjectCreate = await fetch(
+        `${baseUrl}/objects/class_a_systems`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemName: 'Нова АС з дублікатом КЗЗ',
+            kzzName: 'КЗЗ-дубль',
+            kzzSerial: 'KZZ-SHARED-1',
+          }),
+        },
+      );
+      assert.equal(duplicateObjectCreate.status, 409);
+
+      const duplicateInventoryResponse = await fetch(
+        `${baseUrl}/protection-means/inventory`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'КЗЗ від НСД',
+            name: 'Дублікат на складі',
+            serialNumber: 'KZZ-SHARED-1',
+          }),
+        },
+      );
+      assert.equal(duplicateInventoryResponse.status, 409);
+
+      const sameObjectUpdate = await updateObject(installedObjectId, {
+        kzzName: 'КЗЗ-наявна',
+        kzzSerial: 'KZZ-SHARED-1',
+        kzzExpertOpinionNumber: '',
+        kzzExpertOpinionDate: '',
+        kzzManufacturerExploitationTerm: '',
+        kzzNotes: '',
+      });
+      assert.equal(sameObjectUpdate.status, 200);
+      assert.equal(
+        (
+          await get('SELECT kzzCategoryId FROM class_a_systems WHERE id = ?', [
+            installedObjectId,
+          ])
+        ).kzzCategoryId,
+        8,
+      );
+
+      const emptyObjectId = await seedObject('class_a_systems', {
+        systemName: 'АС для перевірки дублю',
+        systemClass: 'АС класу 1',
+        subdivisionName: ktzi.subdivisionName,
+        premisesNumber: ktzi.premisesNumber,
+        address: ktzi.address,
+        ktziId: ktzi.id,
+      });
+      const inventoryResponse = await fetch(
+        `${baseUrl}/protection-means/inventory`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'КЗЗ від НСД',
+            name: 'КЗЗ на складі',
+            serialNumber: 'KZZ-SHARED-2',
+          }),
+        },
+      );
+      assert.equal(inventoryResponse.status, 200);
+
+      const incompleteInventoryResponse = await fetch(
+        `${baseUrl}/protection-means/inventory`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: 'КЗЗ від НСД',
+            name: '   ',
+            serialNumber: '',
+          }),
+        },
+      );
+      assert.equal(incompleteInventoryResponse.status, 400);
+
+      const incompleteObjectUpdate = await updateObject(emptyObjectId, {
+        kzzName: '',
+        kzzSerial: 'KZZ-INCOMPLETE',
+        kzzExpertOpinionNumber: '',
+        kzzExpertOpinionDate: '',
+        kzzManufacturerExploitationTerm: '',
+        kzzNotes: '',
+      });
+      assert.equal(incompleteObjectUpdate.status, 400);
+
+      const duplicateObjectUpdate = await updateObject(emptyObjectId, {
+        kzzName: 'КЗЗ-дубль',
+        kzzSerial: 'KZZ-SHARED-2',
+        kzzExpertOpinionNumber: '',
+        kzzExpertOpinionDate: '',
+        kzzManufacturerExploitationTerm: '',
+        kzzNotes: '',
+      });
+      const duplicateObjectResult = await duplicateObjectUpdate.json();
+      assert.equal(duplicateObjectUpdate.status, 409);
+      assert.ok(duplicateObjectResult.duplicateLocations?.length);
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -1014,6 +1205,10 @@ describe('KTZI protection means', () => {
       category: 'КЗЗ від НСД',
       name: 'КЗЗ-1',
       serialNumber: 'SN-KZZ',
+      releaseYear: '2024-02-01',
+      manufacturerExploitationTerm: '2034-02-01',
+      certificateInfo: 'Висновок КЗЗ-1',
+      notes: 'Примітка КЗЗ-1',
     });
 
     await install({
@@ -1024,10 +1219,21 @@ describe('KTZI protection means', () => {
     });
 
     const object = await get(
-      'SELECT kzzName, kzzSerial FROM class_a_systems WHERE id = ?',
+      `SELECT kzzName, kzzSerial, kzzExpertOpinionDate,
+         kzzManufacturerExploitationTerm, kzzExpertOpinionNumber,
+         kzzCategoryId, kzzNotes
+       FROM class_a_systems WHERE id = ?`,
       [objectId],
     );
-    assert.deepEqual(object, { kzzName: 'КЗЗ-1', kzzSerial: 'SN-KZZ' });
+    assert.deepEqual(object, {
+      kzzName: 'КЗЗ-1',
+      kzzSerial: 'SN-KZZ',
+      kzzExpertOpinionDate: '2024-02-01',
+      kzzManufacturerExploitationTerm: '2034-02-01',
+      kzzExpertOpinionNumber: 'Висновок КЗЗ-1',
+      kzzCategoryId: 8,
+      kzzNotes: 'Примітка КЗЗ-1',
+    });
   });
 });
 

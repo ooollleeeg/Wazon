@@ -608,6 +608,8 @@ const ProtectionMeansForm = ({
     onSubmit(formData);
   };
 
+  const isKzz = formData.category === 'КЗЗ від НСД';
+
   return (
     <form className='protection-means-form' onSubmit={handleSubmit}>
       <div className='form-row'>
@@ -657,21 +659,25 @@ const ProtectionMeansForm = ({
           />
         </div>
 
-        <div className='form-group'>
-          <label>Інвентарний номер</label>
-          <input
-            type='text'
-            name='invertarNumber'
-            value={formData.invertarNumber}
-            onChange={handleChange}
-            placeholder='INV-67890'
-          />
-        </div>
+        {!isKzz && (
+          <div className='form-group'>
+            <label>Інвентарний номер</label>
+            <input
+              type='text'
+              name='invertarNumber'
+              value={formData.invertarNumber}
+              onChange={handleChange}
+              placeholder='INV-67890'
+            />
+          </div>
+        )}
       </div>
 
       <div className='form-row'>
         <div className='form-group'>
-          <label>Дата виготовлення</label>
+          <label>
+            {isKzz ? 'Дата експертного висновку' : 'Дата виготовлення'}
+          </label>
           <input
             type='date'
             name='releaseYear'
@@ -704,7 +710,9 @@ const ProtectionMeansForm = ({
       </div>
 
       <div className='form-group'>
-        <label>Інформація про сертифікат</label>
+        <label>
+          {isKzz ? 'Номер експертного висновку' : 'Інформація про сертифікат'}
+        </label>
         <input
           type='text'
           name='certificateInfo'

@@ -19,6 +19,9 @@ import {
   updateObjectWithNested,
   deleteNestedItem,
   checkProtectionMeanDuplicate,
+  validateKzzProtectionMean,
+  getKzzProtectionMeanFromObject,
+  getKzzObjectFieldsFromProtectionMean,
   getAntivirusData,
   updateAntivirusOnAllObjects,
 } from './utils/dbHelpers.js';
@@ -85,6 +88,66 @@ const endDatabaseMaintenance = () => {
 
 const makeBackupFilename = (prefix = 'vazon-backup') =>
   `${prefix}-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`;
+
+const KZZ_OBJECT_FIELDS = [
+  'kzzName',
+  'kzzSerial',
+  'kzzExpertOpinionNumber',
+  'kzzExpertOpinionDate',
+  'kzzManufacturerExploitationTerm',
+  'kzzNotes',
+];
+
+const hasKzzObjectInput = (data) =>
+  KZZ_OBJECT_FIELDS.some((field) =>
+    Object.prototype.hasOwnProperty.call(data || {}, field),
+  );
+
+const hasKzzObjectChanges = (data, current) =>
+  KZZ_OBJECT_FIELDS.some(
+    (field) =>
+      Object.prototype.hasOwnProperty.call(data || {}, field) &&
+      String(data[field] ?? '') !== String(current?.[field] ?? ''),
+  );
+
+const normalizeKzzObjectData = async (table, id, data) => {
+  if (!['class_a_systems', 'iks'].includes(table)) return data;
+
+  const mean = getKzzProtectionMeanFromObject(data);
+  const hasKzzValue = [
+    mean.name,
+    mean.serialNumber,
+    mean.releaseYear,
+    mean.manufacturerExploitationTerm,
+    mean.certificateInfo,
+    mean.notes,
+  ].some((value) => String(value || '').trim());
+
+  if (!hasKzzValue) {
+    return hasKzzObjectInput(data)
+      ? {
+          ...data,
+          kzzName: '',
+          kzzSerial: '',
+          kzzExpertOpinionNumber: '',
+          kzzExpertOpinionDate: '',
+          kzzManufacturerExploitationTerm: '',
+          kzzCategoryId: null,
+          kzzNotes: '',
+        }
+      : data;
+  }
+
+  const objectType = table === 'class_a_systems' ? 'AS' : 'IKS';
+  const validatedMean = await validateKzzProtectionMean(
+    mean,
+    id ? { objectType, objectId: id } : null,
+  );
+  return {
+    ...data,
+    ...getKzzObjectFieldsFromProtectionMean(validatedMean),
+  };
+};
 
 const createTemporaryDirectory = () =>
   fs.mkdtemp(path.join(os.tmpdir(), 'vazon-database-'));
@@ -1018,12 +1081,22 @@ router.get('/objects/:type/:id', validateObjectType, async (req, res) => {
  */
 router.post('/objects/:type', validateObjectType, async (req, res) => {
   try {
-    const requestData = isKtziTable(req.objectConfig.table)
+    let requestData = isKtziTable(req.objectConfig.table)
       ? removeSharedKtziObjectFields(
           req.body,
           req.body.informationCategory === 'IV',
         )
       : req.body;
+    if (
+      ['class_a_systems', 'iks'].includes(req.objectConfig.table) &&
+      hasKzzObjectInput(requestData)
+    ) {
+      requestData = await normalizeKzzObjectData(
+        req.objectConfig.table,
+        null,
+        requestData,
+      );
+    }
     const objectData = await attachObjectToKtzi(
       req.objectConfig.table,
       requestData,
@@ -1047,7 +1120,10 @@ router.post('/objects/:type', validateObjectType, async (req, res) => {
   } catch (err) {
     console.error(`❌ Error in POST /objects:`, err);
     const status = err.status || 500;
-    res.status(status).json({ error: err.message });
+    res.status(status).json({
+      error: err.message,
+      duplicateLocations: err.duplicateLocations,
+    });
   }
 });
 
@@ -1068,9 +1144,20 @@ router.put('/objects/:type/:id', validateObjectType, async (req, res) => {
             currentObject?.informationCategory === 'IV',
         )
       : req.body;
+    let mergedData = { ...currentObject, ...requestData };
+    if (
+      ['class_a_systems', 'iks'].includes(req.objectConfig.table) &&
+      hasKzzObjectChanges(requestData, currentObject)
+    ) {
+      mergedData = await normalizeKzzObjectData(
+        req.objectConfig.table,
+        req.params.id,
+        mergedData,
+      );
+    }
     const objectData = await attachObjectToKtzi(
       req.objectConfig.table,
-      { ...currentObject, ...requestData },
+      mergedData,
     );
     let result;
 
@@ -1101,7 +1188,10 @@ router.put('/objects/:type/:id', validateObjectType, async (req, res) => {
   } catch (err) {
     console.error(`❌ Error in PUT /objects:`, err);
     const status = err.status || 500;
-    res.status(status).json({ error: err.message });
+    res.status(status).json({
+      error: err.message,
+      duplicateLocations: err.duplicateLocations,
+    });
   }
 });
 
@@ -1452,7 +1542,13 @@ router.delete('/protection-means/inventory/:id', (req, res) => {
  */
 router.post('/protection-means/check-duplicate', async (req, res) => {
   try {
-    const { categoryId, serialNumber, excludeInventoryId } = req.body;
+    const {
+      categoryId,
+      serialNumber,
+      excludeInventoryId,
+      excludeKzzObjectType,
+      excludeKzzObjectId,
+    } = req.body;
 
     if (!categoryId) {
       return res.status(400).json({
@@ -1464,6 +1560,10 @@ router.post('/protection-means/check-duplicate', async (req, res) => {
       categoryId,
       serialNumber || '',
       excludeInventoryId || null,
+      null,
+      ['AS', 'IKS'].includes(excludeKzzObjectType)
+        ? { objectType: excludeKzzObjectType, objectId: excludeKzzObjectId }
+        : null,
     );
 
     res.json(result);

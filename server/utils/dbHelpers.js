@@ -23,6 +23,7 @@ const findExistingProtectionMeans = (
   serialNumber,
   excludeInventoryId = null,
   excludeKtziMeanId = null,
+  excludeKzzObject = null,
 ) => {
   return new Promise((resolve, reject) => {
     // Duplicate check: categoryId + serialNumber must both match
@@ -35,6 +36,26 @@ const findExistingProtectionMeans = (
 
     // NOTE: Do NOT use .toLowerCase() for Cyrillic! JavaScript's toLowerCase() doesn't work properly with Ukrainian characters.
     // Instead, use COLLATE NOCASE in SQL for case-insensitive comparison
+    const installedKzzQueries = Number(categoryId) === 8
+      ? `
+      UNION ALL
+      SELECT 'AS' AS source, 'AS' AS objectType, a.id AS objectId,
+        a.systemName AS objectName, a.subdivisionName,
+        a.premisesNumber, a.address
+      FROM class_a_systems a
+      WHERE a.kzzName IS NOT NULL AND TRIM(a.kzzName) != ''
+        AND COALESCE(a.kzzSerial, '') COLLATE NOCASE = ? COLLATE NOCASE
+        ${excludeKzzObject?.objectType === 'AS' ? 'AND a.id != ?' : ''}
+      UNION ALL
+      SELECT 'IKS' AS source, 'IKS' AS objectType, i.id AS objectId,
+        i.systemName AS objectName, i.subdivisionName,
+        NULL AS premisesNumber, NULL AS address
+      FROM iks i
+      WHERE i.kzzName IS NOT NULL AND TRIM(i.kzzName) != ''
+        AND COALESCE(i.kzzSerial, '') COLLATE NOCASE = ? COLLATE NOCASE
+        ${excludeKzzObject?.objectType === 'IKS' ? 'AND i.id != ?' : ''}
+      `
+      : '';
     const sql = `
       SELECT 'KTZI' AS source, 'KTZI' AS objectType, pm.ktziId AS objectId,
         ('КТЗІ: ' || COALESCE(k.address, 'Без адреси') || ', каб. ' ||
@@ -51,6 +72,7 @@ const findExistingProtectionMeans = (
       FROM protection_means_inventory pi
       WHERE pi.categoryId = ? AND COALESCE(pi.serialNumber, '') COLLATE NOCASE = ? COLLATE NOCASE
       ${excludeInventoryId ? 'AND pi.id != ?' : ''}
+      ${installedKzzQueries}
     `;
 
     const params = [categoryId, trimmedSerial];
@@ -59,6 +81,16 @@ const findExistingProtectionMeans = (
 
     if (excludeInventoryId) {
       params.push(excludeInventoryId);
+    }
+    if (Number(categoryId) === 8) {
+      params.push(trimmedSerial);
+      if (excludeKzzObject?.objectType === 'AS') {
+        params.push(excludeKzzObject.objectId);
+      }
+      params.push(trimmedSerial);
+      if (excludeKzzObject?.objectType === 'IKS') {
+        params.push(excludeKzzObject.objectId);
+      }
     }
 
     db.all(sql, params, (err, rows) => {
@@ -610,6 +642,7 @@ export const checkProtectionMeanDuplicate = async (
   serialNumber,
   excludeInventoryId = null,
   excludeKtziMeanId = null,
+  excludeKzzObject = null,
 ) => {
   try {
     const existing = await findExistingProtectionMeans(
@@ -617,6 +650,7 @@ export const checkProtectionMeanDuplicate = async (
       serialNumber,
       excludeInventoryId,
       excludeKtziMeanId,
+      excludeKzzObject,
     );
     const uniqueLocations = [
       ...new Map(
@@ -641,6 +675,83 @@ export const checkProtectionMeanDuplicate = async (
     throw err;
   }
 };
+
+export const validateKzzProtectionMean = async (
+  mean,
+  excludeKzzObject = null,
+  excludeInventoryId = null,
+) => {
+  const category = String(mean?.category || 'КЗЗ від НСД').trim();
+  if (category !== 'КЗЗ від НСД') {
+    throw Object.assign(new Error('Невірна категорія КЗЗ від НСД'), {
+      status: 400,
+    });
+  }
+
+  const name = String(mean?.name || '').trim();
+  if (!name) {
+    throw Object.assign(new Error('Заповніть назву КЗЗ від НСД'), {
+      status: 400,
+    });
+  }
+
+  const serialNumber = String(mean?.serialNumber || '').trim();
+  const duplicate = await checkProtectionMeanDuplicate(
+    8,
+    serialNumber,
+    excludeInventoryId,
+    null,
+    excludeKzzObject,
+  );
+  if (duplicate.isDuplicate) {
+    const locations = duplicate.duplicateLocations || [];
+    const existingAt = locations
+      .map((location) => location.objectName || 'невідомому об’єкті')
+      .join(', ');
+    throw Object.assign(
+      new Error(
+        `КЗЗ від НСД із серійним номером "${serialNumber}" вже обліковується: ${existingAt}`,
+      ),
+      {
+        status: 409,
+        duplicateLocations: locations,
+      },
+    );
+  }
+
+  return {
+    category: 'КЗЗ від НСД',
+    name,
+    serialNumber,
+    invertarNumber: '',
+    releaseYear: String(mean?.releaseYear || '').trim(),
+    manufacturerExploitationTerm: String(
+      mean?.manufacturerExploitationTerm || '',
+    ).trim(),
+    certificateInfo: String(mean?.certificateInfo || '').trim(),
+    notes: String(mean?.notes || '').trim(),
+  };
+};
+
+export const getKzzProtectionMeanFromObject = (data) => ({
+  category: 'КЗЗ від НСД',
+  name: data.kzzName || '',
+  serialNumber: data.kzzSerial || '',
+  releaseYear: data.kzzExpertOpinionDate || '',
+  manufacturerExploitationTerm: data.kzzManufacturerExploitationTerm || '',
+  certificateInfo: data.kzzExpertOpinionNumber || '',
+  notes: data.kzzNotes || '',
+});
+
+export const getKzzObjectFieldsFromProtectionMean = (mean) => ({
+  kzzName: mean.name,
+  kzzSerial: mean.serialNumber,
+  kzzExpertOpinionDate: mean.releaseYear,
+  kzzManufacturerExploitationTerm: mean.manufacturerExploitationTerm,
+  kzzExpertOpinionNumber: mean.certificateInfo,
+  kzzCategoryId: 8,
+  kzzNotes: mean.notes,
+});
 
 /**
  * Отримати агреговані дані про антивіруса з обох таблиць (class_a_systems та iks)
