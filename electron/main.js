@@ -7,6 +7,7 @@ import {
   saveDatabaseLocation,
   validateExistingDatabase,
 } from './database-location.js';
+import { getZoomLevelChange } from './keyboard-shortcuts.js';
 
 let mainWindow;
 let server;
@@ -79,6 +80,19 @@ async function selectDatabase() {
 function installMenu(databasePath) {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
+      label: 'Редагування',
+      submenu: [
+        { role: 'undo', label: 'Скасувати' },
+        { role: 'redo', label: 'Повторити' },
+        { type: 'separator' },
+        { role: 'cut', label: 'Вирізати' },
+        { role: 'copy', label: 'Копіювати' },
+        { role: 'paste', label: 'Вставити' },
+        { type: 'separator' },
+        { role: 'selectAll', label: 'Виділити все' },
+      ],
+    },
+    {
       label: 'База даних',
       submenu: [
         {
@@ -104,6 +118,50 @@ function installMenu(databasePath) {
       ],
     },
   ]));
+}
+
+function installWindowContextMenu(window) {
+  window.webContents.on('context-menu', (_event, params) => {
+    const template = [];
+    if (params.isEditable) {
+      template.push(
+        { role: 'undo', label: 'Скасувати', enabled: params.editFlags.canUndo },
+        { role: 'redo', label: 'Повторити', enabled: params.editFlags.canRedo },
+        { type: 'separator' },
+        { role: 'cut', label: 'Вирізати', enabled: params.editFlags.canCut },
+      );
+    }
+
+    if (params.isEditable || params.selectionText) {
+      template.push({
+        role: 'copy',
+        label: 'Копіювати',
+        enabled: params.editFlags.canCopy || Boolean(params.selectionText),
+      });
+    }
+    if (params.isEditable) {
+      template.push(
+        { role: 'paste', label: 'Вставити', enabled: params.editFlags.canPaste },
+        { type: 'separator' },
+        { role: 'selectAll', label: 'Виділити все' },
+      );
+    }
+
+    if (template.length > 0) {
+      Menu.buildFromTemplate(template).popup({ window });
+    }
+  });
+}
+
+function installZoomShortcuts(window) {
+  window.webContents.on('before-input-event', (event, input) => {
+    const change = getZoomLevelChange(input);
+    if (change === 0) return;
+    event.preventDefault();
+    const currentLevel = window.webContents.getZoomLevel();
+    const nextLevel = currentLevel + change;
+    window.webContents.setZoomLevel(Math.max(-5, Math.min(5, nextLevel)));
+  });
 }
 
 async function startServer() {
@@ -152,6 +210,7 @@ async function start() {
     minWidth: 800,
     minHeight: 600,
     title: 'Vazon',
+    icon: path.join(app.getAppPath(), 'public', 'vazon.ico'),
     show: false,
     webPreferences: {
       nodeIntegration: false,
@@ -159,6 +218,8 @@ async function start() {
       sandbox: true,
     },
   });
+  installWindowContextMenu(mainWindow);
+  installZoomShortcuts(mainWindow);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
     if (new URL(targetUrl).origin !== url) event.preventDefault();
