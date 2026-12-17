@@ -169,166 +169,6 @@ const iksFormConfig: FormConfig = {
   ],
   nestedFields: [
     {
-      name: 'categorization',
-      title: 'Акт категоріювання',
-      icon: '📋',
-      dateField: 'categorizationActDate',
-      defaultItem: {
-        categorizationType: '',
-        categorizationActDate: '',
-        categorizationActNumber: '',
-        categorizationRank: '',
-        categorizationValidUntil: '',
-        foreignCriticalArea: '',
-        hightInformationRank: '',
-      },
-      fields: [
-        {
-          name: 'categorizationType',
-          label: 'Вид категоріювання',
-          type: 'select',
-          options: [
-            { value: 'первинне', label: 'первинне' },
-            { value: 'чергове', label: 'чергове' },
-            { value: 'позачергове', label: 'позачергове' },
-          ],
-        },
-        {
-          name: 'categorizationActDate',
-          label: 'Дата реєстрації акту категоріювання',
-          type: 'date',
-        },
-        {
-          name: 'categorizationActNumber',
-          label: 'Номер акту категоріювання',
-          type: 'text',
-          placeholder: 'Наприклад: 16/2-11дск',
-        },
-        {
-          name: 'categorizationRank',
-          label: 'Встановлена категорія',
-          type: 'select',
-          options: [
-            { value: 'I', label: 'I' },
-            { value: 'II', label: 'II' },
-            { value: 'III', label: 'III' },
-            { value: 'IV', label: 'IV' },
-          ],
-        },
-        {
-          name: 'categorizationValidUntil',
-          label: 'Термін дії категоріювання',
-          type: 'date',
-          calculateFrom: { field: 'categorizationActDate', years: 5 },
-          helperText: 'Розраховується автоматично як дата реєстрації + 5 років',
-        },
-        {
-          name: 'foreignCriticalArea',
-          label:
-            'Наявність в критичній зоні екстериторіальних установ (організацій)',
-          type: 'select',
-          options: [
-            { value: 'Наявні', label: 'Наявні' },
-            { value: 'Відсутні', label: 'Відсутні' },
-          ],
-        },
-        {
-          name: 'hightInformationRank',
-          label: 'Вищий ступінь обмеження доступу до інформації',
-          fullWidth: true,
-          type: 'select',
-          options: [
-            { value: 'цілком таємно', label: 'цілком таємно' },
-            { value: 'таємно', label: 'таємно' },
-            {
-              value: 'для службового користування',
-              label: 'для службового користування',
-            },
-            {
-              value: 'конфіденційна інформація',
-              label: 'конфіденційна інформація',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      name: 'atestation',
-      title: 'Акт атестації комплексу ТЗІ',
-      icon: '✅',
-      dateField: 'attestationRegDate',
-      defaultItem: {
-        attestationRegNumber: '',
-        attestationRegDate: '',
-        attestationDsszziDate: '',
-        attestationDsszziNumber: '',
-        attestationValidUntil: '',
-        atestationPerformer: 'УРТЗІ ГУНП',
-        attestationWorkStartDate: '',
-        attestationWorkEndDate: '',
-        atestationPermissionPerformer:
-          'Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',
-      },
-      fields: [
-        {
-          name: 'attestationRegNumber',
-          label: 'Реєстраційний номер акту атестації',
-          type: 'text',
-          placeholder: 'Наприклад: 16/2-71т',
-        },
-        {
-          name: 'attestationRegDate',
-          label: 'Дата реєстрації акту атестації',
-          type: 'date',
-        },
-
-        {
-          name: 'attestationDsszziDate',
-          label: 'Дата реєстрації акту в ДССЗЗІ',
-          type: 'date',
-        },
-        {
-          name: 'attestationDsszziNumber',
-          label: 'Реєстраційний номер акту в ДССЗЗІ',
-          type: 'text',
-          placeholder: 'Наприклад: 2226',
-        },
-        {
-          name: 'attestationValidUntil',
-          label: 'Акт атестації дійсний до',
-          type: 'date',
-          calculateFrom: { field: 'attestationDsszziDate', years: 5 },
-        },
-        {
-          name: 'atestationPerformer',
-          label: 'Виконавець робіт з атестації комплексу ТЗІ',
-          type: 'text',
-          placeholder: 'Наприклад: ДРТЗІ НПУ',
-        },
-        {
-          name: 'attestationWorkStartDate',
-          label: 'Дата початку проведення робіт',
-          type: 'date',
-          required: true,
-        },
-        {
-          name: 'attestationWorkEndDate',
-          label: 'Дата закінчення робіт',
-          type: 'date',
-          required: true,
-          calculateFrom: { field: 'attestationWorkStartDate', days: 3 },
-        },
-        {
-          name: 'atestationPermissionPerformer',
-          label: 'Реквізити Дозволу (ліцензії) на проведення робіт',
-          type: 'text',
-          fullWidth: true,
-          placeholder:
-            'Наприклад: Дозвіл на проведення робіт з ТЗІ для власних потреб, від 16.09.2024 № Д-14/123',
-        },
-      ],
-    },
-    {
       name: 'complianceDocuments',
       title: 'Документи про відповідність та сертифікацію',
       icon: '📜',
@@ -468,86 +308,6 @@ const iksFormConfig: FormConfig = {
       ],
     },
     {
-      name: 'protectionMeans',
-      title: 'Застосовані засоби технічного захисту інформації',
-      icon: '🛡️',
-      dateField: 'protectionDate',
-      defaultItem: {
-        toolType: '',
-        name: '',
-        serialNumber: '',
-        invertarNumber: '',
-        releaseYear: '',
-        manufacturerExploitationTerm: '',
-        certificateInfo: '',
-      },
-      fields: [
-        {
-          name: 'toolType',
-          label: 'Вид засобу ТЗІ',
-          type: 'select',
-          required: true,
-          options: [
-            {
-              value: 'Генератор радіочастотного зашумлення',
-              label: 'Генератор радіочастотного зашумлення',
-            },
-            {
-              value: 'Фільтр електроживлення',
-              label: 'Фільтр електроживлення',
-            },
-            {
-              value: 'Мережевий трансформатор',
-              label: 'Мережевий трансформатор',
-            },
-            {
-              value: 'Генератор акустичного зашумлення',
-              label: 'Генератор акустичного зашумлення',
-            },
-            { value: 'Віброперетворювач', label: 'Віброперетворювач' },
-            {
-              value: 'Акустичний випромінювач',
-              label: 'Акустичний випромінювач',
-            },
-            { value: 'Виріб типу "SRC-300"', label: 'Виріб типу "SRC-300"' },
-            { value: 'Інше', label: 'Інше' },
-          ],
-        },
-        {
-          name: 'name',
-          label: 'Назва',
-          type: 'text',
-          placeholder: 'Наприклад: Базальт-5ГЕШ"',
-        },
-        {
-          name: 'serialNumber',
-          label: 'Серійний номер засобу',
-          type: 'text',
-        },
-        {
-          name: 'invertarNumber',
-          label: 'Інвентарний номер засобу',
-          type: 'text',
-        },
-        {
-          name: 'releaseYear',
-          label: 'Дата виготовлення засобу (DD.MM.YYYY)',
-          type: 'date',
-        },
-        {
-          name: 'manufacturerExploitationTerm',
-          label: 'Встановлений виробником термін експлуатації',
-          type: 'date',
-        },
-        {
-          name: 'certificateInfo',
-          label: 'Інформація про експертний висновок (сертифікат)',
-          type: 'text',
-          fullWidth: true,
-        },
-      ],
-    },
-    {
       name: 'orders',
       title: 'Накази',
       itemLabel: 'Наказ',
@@ -645,71 +405,6 @@ const iksCardConfig: CardConfig = {
   ],
   nestedSections: [
     {
-      name: 'categorization',
-      title: 'Акт категоріювання',
-      icon: '📋',
-      itemTitle: 'categorizationRank',
-      dateField: 'categorizationActDate',
-      showPreviousVersions: true,
-      fields: [
-        { label: 'Вид категоріювання', value: 'categorizationType' },
-        {
-          label: 'Дата реєстрації акту',
-          value: 'categorizationActDate',
-          format: 'date',
-        },
-        { label: 'Номер акту', value: 'categorizationActNumber' },
-        { label: 'Категорія', value: 'categorizationRank', format: 'badge' },
-        {
-          label: 'Термін дії акту',
-          value: 'categorizationValidUntil',
-          format: 'date',
-        },
-        {
-          label: 'Іноземні організації в критичній зоні',
-          value: 'foreignCriticalArea',
-        },
-        {
-          label: 'Вищий ступінь обмеження доступу до інформації',
-          value: 'hightInformationRank',
-        },
-      ],
-    },
-    {
-      name: 'atestation',
-      title: 'Акт атестації комплексу ТЗІ',
-      icon: '✅',
-      itemTitle: 'attestationRegNumber',
-      dateField: 'attestationRegDate',
-      showPreviousVersions: true,
-      fields: [
-        { label: 'Реєстраційний номер', value: 'attestationRegNumber' },
-        {
-          label: 'Дата реєстрації',
-          value: 'attestationRegDate',
-          format: 'date',
-        },
-        {
-          label: 'Дата ДССЗЗІ',
-          value: 'attestationDsszziDate',
-          format: 'date',
-        },
-        { label: 'Номер ДССЗЗІ', value: 'attestationDsszziNumber' },
-        { label: 'Дійсний до', value: 'attestationValidUntil', format: 'date' },
-        { label: 'Виконавець робіт', value: 'atestationPerformer' },
-        {
-          label: 'Дата початку робіт',
-          value: 'attestationWorkStartDate',
-          format: 'date',
-        },
-        {
-          label: 'Дата закінчення робіт',
-          value: 'attestationWorkEndDate',
-          format: 'date',
-        },
-      ],
-    },
-    {
       name: 'complianceDocuments',
       title: 'Документи про відповідність та сертифікацію',
       icon: '📜',
@@ -742,26 +437,6 @@ const iksCardConfig: CardConfig = {
           value: 'nextAuthorizationDeadline',
           format: 'date',
         },
-      ],
-    },
-    {
-      name: 'protectionMeans',
-      title: 'Застосовані засоби технічного захисту інформації',
-      icon: '🛡️',
-      itemTitle: 'name',
-      hideWhenMoreThan: 2,
-      fields: [
-        { label: 'Вид засобу ТЗІ', value: 'toolType' },
-        { label: 'Назва', value: 'name' },
-        { label: 'Серійний номер', value: 'serialNumber' },
-        { label: 'Інвентарний номер', value: 'invertarNumber' },
-        { label: 'Дата виготовлення', value: 'releaseYear', format: 'date' },
-        {
-          label: 'Термін експлуатації',
-          value: 'manufacturerExploitationTerm',
-          format: 'date',
-        },
-        { label: 'Дані експертного висновку', value: 'certificateInfo' },
       ],
     },
     {
@@ -807,7 +482,16 @@ const iksTabConfig: TabConfig = {
   displayName: 'ІКС',
   searchPlaceholder: 'Пошук по назві системи, класу, режиму доступу...',
   addButtonLabel: '+ Додати ІКС',
-  FormComponent: (props) => <GenericForm config={iksFormConfig} {...props} />,
+  FormComponent: ({ initialData, ...props }) => {
+    if (!initialData) return <GenericForm config={iksFormConfig} {...props} />;
+
+    const editableData = { ...initialData };
+    delete editableData.categorization;
+    delete editableData.atestation;
+    delete editableData.computerEquipment;
+    delete editableData.protectionMeans;
+    return <GenericForm config={iksFormConfig} initialData={editableData} {...props} />;
+  },
   ListComponent: (props) => <GenericList config={iksListConfig} {...props} />,
 };
 

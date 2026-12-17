@@ -4,6 +4,9 @@ import express from 'express';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
 
 const databasePath = path.join(
   await fs.mkdtemp(path.join(os.tmpdir(), 'vazon-ktzi-')),
@@ -1238,6 +1241,91 @@ describe('KTZI protection means', () => {
 });
 
 describe('Object saving', () => {
+  it('creates and edits IKS without obsolete fields or rewriting legacy acts', async () => {
+    const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+    const app = express();
+    app.use(express.json());
+    app.use('/api', router);
+    const server = app.listen(0, '127.0.0.1');
+    try {
+      await new Promise((resolve, reject) => {
+        server.once('listening', resolve);
+        server.once('error', reject);
+      });
+      const { default: IKSTab } = await vite.ssrLoadModule('/src/components/tabs/IKSTab.tsx');
+      const { DocumentSettingsProvider } = await vite.ssrLoadModule('/src/context/DocumentSettingsContext.tsx');
+      const tabConfig = IKSTab({}).props.config;
+      const form = tabConfig.FormComponent({ onSubmit: () => {} });
+      const html = renderToStaticMarkup(
+        React.createElement(DocumentSettingsProvider, null, form),
+      );
+      for (const label of ['Акт категоріювання', 'Акт атестації комплексу ТЗІ', 'Застосовані засоби технічного захисту інформації']) {
+        assert.doesNotMatch(html, new RegExp(label));
+      }
+      assert.match(html, /Документи про відповідність та сертифікацію/);
+      assert.match(html, /Накази/);
+
+      const payload = {};
+      for (const section of form.props.config.sections) {
+        for (const field of section.fields) payload[field.name] = '';
+      }
+      for (const nested of form.props.config.nestedFields) payload[nested.name] = [];
+      Object.assign(payload, {
+        systemClass: 'ІКС класу 1',
+        systemName: 'ІКС тест',
+        subdivisionName: 'Тестовий підрозділ',
+        subdivisionType: 'підрозділ апарату',
+        accessMode: 'відкрита інформація',
+        orders: [{ orderType: 'Наказ', number: '42' }],
+        complianceDocuments: [{ documentType: 'Атестат відповідності', validUntil: '2030-01-01' }],
+      });
+      const baseUrl = `http://127.0.0.1:${server.address().port}/api/objects/iks`;
+      const request = async (url, method = 'GET', body) => {
+        const response = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        const result = await response.json();
+        assert.equal(response.ok, true, JSON.stringify(result));
+        return result;
+      };
+      const created = await request(baseUrl, 'POST', payload);
+      const url = `${baseUrl}/${created.id}`;
+      await run('INSERT INTO iks_categorization (iksId, categorizationActNumber) VALUES (?, ?)', [created.id, 'КАТ-СТАРИЙ']);
+      await run('INSERT INTO iks_atestation (iksId, attestationRegNumber) VALUES (?, ?)', [created.id, 'АТ-СТАРИЙ']);
+      await run('INSERT INTO iks_computer_equipment (iksId, serversCount) VALUES (?, ?)', [created.id, 12]);
+      const loaded = await request(url);
+      const card = tabConfig.ListComponent({}).props.config.CardComponent({ ...loaded, onEdit: () => {}, onDelete: () => {} });
+      const cardHtml = renderToStaticMarkup(card);
+      assert.doesNotMatch(cardHtml, /КАТ-СТАРИЙ|АТ-СТАРИЙ|Акт категоріювання|Акт атестації комплексу ТЗІ|Застосовані засоби технічного захисту інформації/);
+      const editForm = tabConfig.FormComponent({
+        initialData: { ...loaded, protectionMeans: [{ name: 'Застарілий засіб' }] },
+        onSubmit: () => {},
+      });
+      assert.equal(editForm.props.initialData.categorization, undefined);
+      assert.equal(editForm.props.initialData.atestation, undefined);
+      assert.equal(editForm.props.initialData.computerEquipment, undefined);
+      assert.equal(editForm.props.initialData.protectionMeans, undefined);
+      await request(url, 'PUT', { ...editForm.props.initialData, systemName: 'ІКС оновлено' });
+      const saved = await request(url);
+      assert.equal(saved.systemName, 'ІКС оновлено');
+      assert.deepEqual(saved.categorization, loaded.categorization);
+      assert.deepEqual(saved.atestation, loaded.atestation);
+      assert.deepEqual(saved.computerEquipment, loaded.computerEquipment);
+      assert.equal(saved.orders[0].number, '42');
+      assert.equal(saved.complianceDocuments[0].validUntil, '2030-01-01');
+      await request(url, 'PATCH', { isProcessingSuspended: 1 });
+      const suspended = await request(url);
+      assert.equal(suspended.isProcessingSuspended, 1);
+      assert.deepEqual(suspended.atestation, loaded.atestation);
+      assert.equal(suspended.orders[0].number, '42');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+      await vite.close();
+    }
+  });
+
   it('skips undefined nested collections when creating an object', async () => {
     const result = await createObjectWithNested(
       {
